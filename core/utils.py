@@ -14,6 +14,7 @@ STOP_PHRASES = (
     'майнинг', 'артефакты', 'не включается', 'на запчасти', 'без проверок', 'ремонт',
 )
 AVITO_URL = 'https://www.avito.ru'
+GROUPED_NUMBER = r'([0-9]+|[0-9]{1,3}(?:\s[0-9]{3})+)'
 
 
 def calculate_suspicion(listing, avg_market_price):
@@ -65,7 +66,7 @@ def _parse_avito_card(card, component):
         return None
 
     raw_price = price_tag.get('content', price_tag.get_text(' ', strip=True)).strip()
-    match = re.fullmatch(r'([0-9]+|[0-9]{1,3}(?:\s[0-9]{3})+)(?:[,.]([0-9]{1,2}))?\s*(?:₽|руб\.?)?', raw_price)
+    match = re.fullmatch(rf'{GROUPED_NUMBER}(?:[,.]([0-9]{{1,2}}))?\s*(?:₽|руб\.?)?', raw_price)
     if not match:
         return None
     rubles = ''.join(match[1].split()).lstrip('0') or '0'
@@ -76,11 +77,15 @@ def _parse_avito_card(card, component):
         return None
 
     description = card.select_one('[data-marker="item-description"], [itemprop="description"]')
-    reviews_tag = card.select_one('[data-marker="seller-reviews"], [data-marker="item-seller-reviews"], [itemprop="reviewCount"]')
+    reviews_tag = card.select_one(
+        '[data-marker="seller-reviews"], [data-marker="item-seller-reviews"], [itemprop="reviewCount"]'
+    )
     reviews = None
     if reviews_tag:
         raw_reviews = reviews_tag.get('content', reviews_tag.get_text(' ', strip=True))
-        match = re.fullmatch(r'([0-9]+|[0-9]{1,3}(?:\s[0-9]{3})+)(?:\s+отзыв(?:а|ов)?)?', raw_reviews.strip().casefold())
+        match = re.fullmatch(
+            rf'{GROUPED_NUMBER}(?:\s+отзыв(?:а|ов)?)?', raw_reviews.strip().casefold()
+        )
         if match:
             count = ''.join(match[1].split()).lstrip('0') or '0'
             if len(count) <= 10 and int(count) <= 2_147_483_647:
