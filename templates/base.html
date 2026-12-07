@@ -12,14 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
-  <style>
-    :root { color-scheme: light; --risk-color-low: #15803d; --risk-color-medium: #b45309; --risk-color-high: #b91c1c; }
-    [data-theme="dark"] { color-scheme: dark; --risk-color-low: #22c55e; --risk-color-medium: #f59e0b; --risk-color-high: #ef4444; }
-    body { background: Canvas; color: CanvasText; }
-    .risk-low { accent-color: var(--risk-color-low); }
-    .risk-medium { accent-color: var(--risk-color-medium); }
-    .risk-high { accent-color: var(--risk-color-high); }
-  </style>
+  <link rel="stylesheet" href="{% static 'core/site.css' %}">
 </head>
 <body>
   <a class="skip-link" href="#main">К содержимому</a>
