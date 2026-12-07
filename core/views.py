@@ -87,8 +87,9 @@ def _builds_with_items():
     ))
 
 
-def _get_owned_build(request, pk):
-    build = get_object_or_404(PCBuild, pk=pk)
+def _get_owned_build(request, pk, *, with_items=False):
+    builds = _builds_with_items() if with_items else PCBuild.objects.all()
+    build = get_object_or_404(builds, pk=pk)
     if build.owner_id != request.user.pk:
         raise PermissionDenied
     return build
@@ -124,8 +125,7 @@ def build_list(request):
 @login_required
 @require_safe
 def build_detail(request, pk):
-    build = _get_owned_build(request, pk)
-    build = get_object_or_404(_builds_with_items(), pk=build.pk, owner_id=request.user.pk)
+    build = _get_owned_build(request, pk, with_items=True)
     _summarize_builds([build])
     return render(request, 'core/build_detail.html', {
         'build': build,
