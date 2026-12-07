@@ -58,7 +58,7 @@ def _parse_avito_card(card, component):
         url_parts.scheme != 'https'
         or url_parts.netloc not in {'avito.ru', 'www.avito.ru'}
         or url_parts.path in {'', '/'}
-        or any(char.isspace() for char in url_parts.path)
+        or any(char.isspace() or ord(char) < 32 or char == '\\' for char in url_parts.path)
     ):
         return None
     url = AVITO_URL + url_parts.path  # Без трекинга и фрагментов.
