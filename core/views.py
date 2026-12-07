@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Avg, Min, Prefetch, Q
+from django.db.models import Avg, Min, Prefetch, Q, prefetch_related_objects
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -81,15 +81,12 @@ def register(request):
     return render(request, 'registration/register.html', {'form': form})
 
 
-def _builds_with_items():
-    return PCBuild.objects.prefetch_related(Prefetch(
-        'items', queryset=BuildItem.objects.select_related('component__category').order_by('pk'),
-    ))
+def _build_items_prefetch():
+    return Prefetch('items', queryset=BuildItem.objects.select_related('component__category').order_by('pk'))
 
 
-def _get_owned_build(request, pk, *, with_items=False):
-    builds = _builds_with_items() if with_items else PCBuild.objects.all()
-    build = get_object_or_404(builds, pk=pk)
+def _get_owned_build(request, pk):
+    build = get_object_or_404(PCBuild, pk=pk)
     if build.owner_id != request.user.pk:
         raise PermissionDenied
     return build
@@ -117,7 +114,8 @@ def _summarize_builds(builds):
 @login_required
 @require_safe
 def build_list(request):
-    builds = list(_builds_with_items().filter(owner_id=request.user.pk).order_by('-created_at', '-pk'))
+    builds = list(PCBuild.objects.filter(owner_id=request.user.pk)
+                  .prefetch_related(_build_items_prefetch()).order_by('-created_at', '-pk'))
     _summarize_builds(builds)
     return render(request, 'core/build_list.html', {'builds': builds})
 
@@ -125,7 +123,8 @@ def build_list(request):
 @login_required
 @require_safe
 def build_detail(request, pk):
-    build = _get_owned_build(request, pk, with_items=True)
+    build = _get_owned_build(request, pk)
+    prefetch_related_objects([build], _build_items_prefetch())
     _summarize_builds([build])
     return render(request, 'core/build_detail.html', {
         'build': build,
