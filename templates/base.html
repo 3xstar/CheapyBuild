@@ -4,11 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Каталог{% endblock %} — PCForge</title>
-  <script>
-    try {
-      if (localStorage.getItem('pcforge-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-    } catch (error) { /* Тема по умолчанию доступна без хранилища. */ }
-  </script>
+  <script src="{% static 'core/theme.js' %}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
@@ -43,18 +39,6 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <script>
-    const themeToggle = document.getElementById('theme-toggle');
-    const root = document.documentElement;
-    themeToggle.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-    themeToggle.hidden = false;
-    themeToggle.addEventListener('click', () => {
-      const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = theme;
-      themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
-      try { localStorage.setItem('pcforge-theme', theme); } catch (error) { /* Тема действует до перезагрузки. */ }
-    });
-  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
