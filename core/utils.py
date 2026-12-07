@@ -76,7 +76,13 @@ def _parse_avito_card(card, component):
     if price <= 0:
         return None
 
-    description = card.select_one('[data-marker="item-description"], [itemprop="description"]')
+    description_tag = card.select_one('[data-marker="item-description"], [itemprop="description"]')
+    description = ''
+    if description_tag:
+        description = description_tag.get('content', description_tag.get_text(' ', strip=True))
+    if any('\x00' in value for value in (title, city, description, url)):
+        return None
+
     reviews_tag = card.select_one(
         '[data-marker="seller-reviews"], [data-marker="item-seller-reviews"], [itemprop="reviewCount"]'
     )
@@ -93,7 +99,7 @@ def _parse_avito_card(card, component):
 
     return AvitoListing(
         component=component, title=title,
-        description=description.get('content', description.get_text(' ', strip=True)) if description else '',
+        description=description,
         price=price, city=city, seller_reviews=reviews, url=url,
     )
 
