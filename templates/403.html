@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Доступ запрещён{% endblock %}
+{% block content %}
+  <section class="hero" aria-labelledby="error-title">
+    <p class="eyebrow">Ошибка 403</p>
+    <h1 id="error-title">Доступ запрещён</h1>
+    <p>У вас нет прав для выполнения этого действия.</p>
+    <a class="button" href="{% url 'catalog' %}">В каталог</a>
+  </section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+  <section class="hero" aria-labelledby="catalog-title">
+    <p class="eyebrow">PCForge / Галерея комплектующих</p>
+    <h1 id="catalog-title">Каталог деталей</h1>
+    <p class="muted">Сравнение цен магазинов и объявлений Авито в одном месте.</p>
+  </section>
+  <form class="filters" method="get" action="{% url 'catalog' %}">
+    <div class="field">
+      <label for="catalog-query">Название или бренд</label>
+      <input id="catalog-query" type="search" name="q" value="{{ q }}" placeholder="Например, Ryzen">
+    </div>
+    <div class="field">
+      <label for="catalog-category">Категория</label>
+      <select id="catalog-category" name="category">
+        <option value="">Все категории</option>
+        {% for category in categories %}
+          <option value="{{ category.slug }}"{% if selected_category == category.slug %} selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="button primary" type="submit">Найти</button>
+    {% if q or selected_category %}<a href="{% url 'catalog' %}">Сбросить фильтры</a>{% endif %}
+  </form>
+  <p class="muted">В каталоге могут быть демонстрационные предложения. Это примеры, а не действующие цены.</p>
+  <div class="card-grid">
+    {% for component in components %}
+      <article class="card component-card">
+        <p class="tag">{{ component.category.name }}</p>
+        <h2><a href="{% url 'component_detail' component.pk %}">{{ component.name }}</a></h2>
+        <p class="muted">{{ component.brand }}</p>
+        {% with offer=component.retail_offers.0 %}
+          {% if offer %}
+            <p>В магазинах от <strong class="numeric">{{ offer.price|floatformat:2 }} ₽</strong>{% if '.example/' in offer.url %} <span class="tag">Демо</span>{% endif %}</p>
+          {% else %}<p class="muted">Нет розничных цен.</p>{% endif %}
+        {% endwith %}
+      </article>
+    {% empty %}
+      <p class="empty">Комплектующие не найдены.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

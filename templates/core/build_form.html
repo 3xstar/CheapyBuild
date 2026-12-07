@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}{% endblock %}
+{% block content %}
+  {% if build.pk %}<p><a href="{% url 'build_detail' build.pk %}">← К сборке</a></p>
+  {% else %}<p><a href="{% url 'build_list' %}">← Мои сборки</a></p>{% endif %}
+  <h1>{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}</h1>
+  <form class="build-form" method="post">
+    {% csrf_token %}
+    <div class="card">{{ form.as_div }}</div>
+    <section aria-labelledby="parts-title">
+      <h2 id="parts-title">Комплектующие</h2>
+      <p class="muted">Для магазина используется минимальная цена, для Авито — средняя без подозрительных объявлений. Итог и совместимость показаны после сохранения.</p>
+      {{ formset.management_form }}
+      {{ formset.non_form_errors }}
+      <div id="build-items">
+        {% for item_form in formset %}
+          <fieldset class="card build-item">
+            <legend>Позиция {{ forloop.counter }}</legend>
+            {{ item_form.as_div }}
+          </fieldset>
+        {% endfor %}
+      </div>
+      <template id="new-item-template">
+        <fieldset class="card build-item">
+          <legend>Новая позиция</legend>
+          {{ formset.empty_form.as_div }}
+        </fieldset>
+      </template>
+      <button class="button" type="button" id="add-build-item" hidden>Добавить позицию</button>
+    </section>
+    <button class="button primary" type="submit">Сохранить сборку</button>
+  </form>
+{% endblock %}
+{% block scripts %}
+  <script>
+    const addItemButton = document.getElementById('add-build-item');
+    const totalItems = document.getElementById('{{ formset.management_form.TOTAL_FORMS.id_for_label|escapejs }}');
+    const itemTemplate = document.getElementById('new-item-template');
+    const itemList = document.getElementById('build-items');
+    addItemButton.hidden = false;
+    addItemButton.addEventListener('click', () => {
+      const index = Number(totalItems.value);
+      itemList.insertAdjacentHTML('beforeend', itemTemplate.innerHTML.replaceAll('__prefix__', index));
+      totalItems.value = index + 1;
+      const row = itemList.lastElementChild;
+      row.querySelector('legend').textContent = `Позиция ${index + 1}`;
+      row.querySelector('select').focus();
+    });
+  </script>
+{% endblock %}

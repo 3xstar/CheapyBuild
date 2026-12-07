@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Удаление сборки{% endblock %}
+{% block content %}
+  <section class="card" aria-labelledby="delete-title">
+    <h1 id="delete-title">Удаление сборки</h1>
+    <p>Сборка «{{ build.title }}» и все её позиции будут удалены. Это действие необратимо.</p>
+    <form class="actions" method="post" action="{% url 'build_delete' build.pk %}">
+      {% csrf_token %}
+      <button class="button danger" type="submit">Удалить сборку</button>
+      <a href="{% url 'build_detail' build.pk %}">Отмена</a>
+    </form>
+  </section>
+{% endblock %}

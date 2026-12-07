@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Страница не найдена{% endblock %}
+{% block content %}
+  <section class="hero" aria-labelledby="error-title">
+    <p class="eyebrow">Ошибка 404</p>
+    <h1 id="error-title">Страница не найдена</h1>
+    <p>Адрес неверен или страница больше недоступна.</p>
+    <a class="button" href="{% url 'catalog' %}">В каталог</a>
+  </section>
+{% endblock %}

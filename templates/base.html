@@ -1,0 +1,67 @@
+{% load static %}<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Каталог{% endblock %} — PCForge</title>
+  <script>
+    try {
+      if (localStorage.getItem('pcforge-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch (error) { /* Тема по умолчанию доступна без хранилища. */ }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+  <style>
+    :root { color-scheme: light; --risk-color-low: #15803d; --risk-color-medium: #b45309; --risk-color-high: #b91c1c; }
+    [data-theme="dark"] { color-scheme: dark; --risk-color-low: #22c55e; --risk-color-medium: #f59e0b; --risk-color-high: #ef4444; }
+    body { background: Canvas; color: CanvasText; }
+    .risk-low { accent-color: var(--risk-color-low); }
+    .risk-medium { accent-color: var(--risk-color-medium); }
+    .risk-high { accent-color: var(--risk-color-high); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="wordmark" href="{% url 'catalog' %}">PCForge</a>
+      <nav class="navigation" aria-label="Основная навигация">
+        <a href="{% url 'catalog' %}">Каталог</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'build_list' %}">Мои сборки</a>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="button" type="submit">Выйти</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Войти</a>
+          <a href="{% url 'register' %}">Регистрация</a>
+        {% endif %}
+      </nav>
+      <button class="button theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>Тёмная тема</button>
+    </div>
+  </header>
+  <main id="main" class="container" tabindex="-1">
+    {% if messages %}
+      <div class="messages" role="status">
+        {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    const themeToggle = document.getElementById('theme-toggle');
+    const root = document.documentElement;
+    themeToggle.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+    themeToggle.hidden = false;
+    themeToggle.addEventListener('click', () => {
+      const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = theme;
+      themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+      try { localStorage.setItem('pcforge-theme', theme); } catch (error) { /* Тема действует до перезагрузки. */ }
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

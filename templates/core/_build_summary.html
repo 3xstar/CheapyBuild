@@ -1,0 +1,20 @@
+<dl class="price-grid">
+  <dt>Стоимость сборки</dt>
+  <dd><strong class="numeric">{{ build.total_price|floatformat:2 }} ₽</strong></dd>
+  {% if build.retail_total != None %}
+    <dt>Текущая цена тех же деталей в магазинах</dt>
+    <dd class="numeric">{{ build.retail_total|floatformat:2 }} ₽</dd>
+    <dt>{% if build.savings < 0 %}Разница с розницей (сборка дороже){% else %}Экономия относительно розницы{% endif %}</dt>
+    <dd class="numeric">{{ build.savings|floatformat:2 }} ₽</dd>
+  {% else %}
+    <dt>Сравнение с розницей</dt><dd>Недостаточно данных для сравнения</dd>
+  {% endif %}
+</dl>
+{% if build.warnings %}
+  <p><strong>Предупреждения о совместимости</strong></p>
+  <ul class="warning-list">
+    {% for warning in build.warnings %}<li>{{ warning }}</li>{% endfor %}
+  </ul>
+{% else %}
+  <p class="muted">По имеющимся характеристикам предупреждений нет.</p>
+{% endif %}

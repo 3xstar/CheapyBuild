@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ build.title }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'build_list' %}">← Мои сборки</a></p>
+  <section class="hero" aria-labelledby="build-title">
+    <h1 id="build-title">{{ build.title }}</h1>
+    {% if build.description %}{{ build.description|linebreaks }}{% endif %}
+    <div class="actions">
+      <a class="button primary" href="{% url 'build_edit' build.pk %}">Редактировать</a>
+      <a class="button danger" href="{% url 'build_delete' build.pk %}">Удалить</a>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="build-summary-title">
+    <h2 id="build-summary-title">Итог и совместимость</h2>
+    {% include 'core/_build_summary.html' with build=build only %}
+    <p class="muted">Расчёт может включать демонстрационные цены.</p>
+  </section>
+  <section class="card" aria-labelledby="items-title">
+    <h2 id="items-title">Комплектующие</h2>
+    <ul class="parts-list">
+      {% for item in items %}
+        <li><a href="{% url 'component_detail' item.component_id %}">{{ item.component.name }}</a> · {{ item.component.category.name }} · {{ item.get_source_display }} · <span class="numeric">{{ item.price|floatformat:2 }} ₽</span></li>
+      {% empty %}<li>В сборке пока нет комплектующих.</li>{% endfor %}
+    </ul>
+  </section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Мои сборки{% endblock %}
+{% block content %}
+  <section class="hero" aria-labelledby="builds-title">
+    <p class="eyebrow">PCForge / Конфигуратор</p>
+    <h1 id="builds-title">Мои сборки</h1>
+    <a class="button primary" href="{% url 'build_create' %}">Новая сборка</a>
+  </section>
+  <div class="card-grid">
+    {% for build in builds %}
+      <article class="card build-card">
+        <h2><a href="{% url 'build_detail' build.pk %}">{{ build.title }}</a></h2>
+        <p class="muted">Создана {{ build.created_at|date:'d.m.Y' }}</p>
+        {% if build.description %}<p>{{ build.description|truncatechars:160 }}</p>{% endif %}
+        {% include 'core/_build_summary.html' with build=build only %}
+      </article>
+    {% empty %}<p class="empty">У вас пока нет сборок.</p>{% endfor %}
+  </div>
+{% endblock %}
