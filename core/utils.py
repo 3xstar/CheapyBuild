@@ -26,8 +26,9 @@ def calculate_suspicion(listing, avg_market_price):
     ):
         score += 40
         reasons.append('Цена ниже рынка более чем на 35%')
-    text = ' '.join(f'{listing.title} {listing.description}'.casefold().split())
-    if any(phrase in text for phrase in STOP_PHRASES):
+    title = ' '.join(listing.title.casefold().split())
+    description = ' '.join(listing.description.casefold().split())
+    if any(phrase in title or phrase in description for phrase in STOP_PHRASES):
         score += 40
         reasons.append('Подозрительные слова в описании')
     if listing.seller_reviews == 0:
