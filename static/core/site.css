@@ -9,6 +9,7 @@
   --muted: #475569;
   --accent: #0284c7;
   --link: #0369a1;
+  --tag-text: var(--link);
   --on-accent: #fff;
   --focus: #007aff;
   --focus-halo: rgba(0, 122, 255, 0.16);
@@ -41,6 +42,7 @@
   --muted: #94a3b8;
   --accent: #38bdf8;
   --link: #7dd3fc;
+  --tag-text: #8ad8cf;
   --on-accent: #0b1017;
   --focus: #38bdf8;
   --focus-halo: rgba(56, 189, 248, 0.18);
@@ -177,6 +179,7 @@ main:focus { outline: none; }
 .eyebrow { text-transform: uppercase; }
 .tag {
   display: inline-block;
+  color: var(--tag-text);
   padding: 0.25em 0.72em;
   border-radius: var(--radius-pill);
   background-color: var(--wash);
