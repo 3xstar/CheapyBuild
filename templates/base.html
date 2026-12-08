@@ -4,10 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Каталог{% endblock %} — PCForge</title>
-  <script src="{% static 'core/theme.js' %}"></script>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('no-transition');
+      try {
+        if (window.localStorage.getItem('pcforge-theme') === 'dark') {
+          root.setAttribute('data-theme', 'dark');
+        }
+      } catch (error) {
+        // Keep the default theme when storage is unavailable.
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.classList.remove('no-transition');
+          });
+        });
+      }, { once: true });
+    }());
+  </script>
+  <script defer src="{% static 'core/theme.js' %}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=optional">
   <link rel="stylesheet" href="{% static 'core/site.css' %}">
 </head>
 <body>
@@ -16,8 +36,8 @@
     <div class="container header-inner">
       <a class="wordmark" href="{% url 'catalog' %}">PCForge</a>
       <nav class="navigation" aria-label="Основная навигация">
-        <a href="{% url 'catalog' %}">Каталог</a>
-        <a href="{% url 'build_list' %}">Сборки / Конфигуратор</a>
+        <a data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}>Каталог</a>
+        <a href="{% url 'build_list' %}"{% if request.resolver_match.url_name == 'build_list' %} aria-current="page"{% endif %}>Сборки / Конфигуратор</a>
         {% if user.is_authenticated %}
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
@@ -28,7 +48,17 @@
           <a href="{% url 'register' %}">Регистрация</a>
         {% endif %}
       </nav>
-      <button class="button theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>Тёмная тема</button>
+      <button class="button theme-toggle" id="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" hidden>
+        <span class="theme-icons" aria-hidden="true">
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/>
+          </svg>
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <path d="M21 12A9 9 0 1 1 12 3a7 7 0 0 0 9 9Z"/>
+          </svg>
+        </span>
+      </button>
     </div>
   </header>
   <main id="main" class="container" tabindex="-1">

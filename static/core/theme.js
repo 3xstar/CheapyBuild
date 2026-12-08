@@ -4,14 +4,6 @@
   var root = document.documentElement;
   var storageKey = 'pcforge-theme';
 
-  function readTheme() {
-    try {
-      return window.localStorage.getItem(storageKey) === 'dark' ? 'dark' : 'light';
-    } catch (error) {
-      return 'light';
-    }
-  }
-
   function saveTheme(theme) {
     try {
       window.localStorage.setItem(storageKey, theme);
@@ -26,12 +18,8 @@
     var toggle = document.getElementById('theme-toggle');
     if (!toggle) return;
     toggle.setAttribute('aria-pressed', String(selected === 'dark'));
-    toggle.textContent = selected === 'dark' ? 'Светлая тема' : 'Тёмная тема';
     toggle.hidden = false;
   }
-
-  // This runs from the head so the saved theme is selected before the page paints.
-  setTheme(readTheme());
 
   function initialiseToggle() {
     var toggle = document.getElementById('theme-toggle');
