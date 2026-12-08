@@ -11,9 +11,10 @@
       var buildsPath = "{% url 'build_list' %}";
       var currentPage = "{{ request.resolver_match.url_name|escapejs }}";
       var isCatalog = location.pathname === catalogPath;
-      var scrollKey = 'pcforge_catalog_scroll';
+      var scrollKey = isCatalog ? 'pcforge_catalog_scroll'
+        : currentPage === 'build_list' ? 'pcforge_builds_scroll' : null;
       var slideKey = 'pcforge_page_slide';
-      if (isCatalog && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+      if (scrollKey && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
       root.classList.add('no-transition');
       try {
         if (window.localStorage.getItem('pcforge-theme') === 'dark') {
@@ -29,11 +30,13 @@
       } catch (error) {
         // Use the default entrance when storage is unavailable.
       }
-      function restoreCatalog() {
+      function restorePage() {
         try {
-          if (isCatalog && !location.hash) {
-            var savedY = Number(sessionStorage.getItem(scrollKey));
-            if (Number.isFinite(savedY) && savedY >= 0) window.scrollTo(0, savedY);
+          if (scrollKey && !location.hash) {
+            var savedY = sessionStorage.getItem(scrollKey);
+            if (savedY !== null && Number.isFinite(Number(savedY)) && Number(savedY) >= 0) {
+              window.scrollTo({ top: Number(savedY), behavior: 'instant' });
+            }
           }
           if (!isCatalog) {
             var savedFilters = JSON.parse(sessionStorage.getItem('pcforge_catalog_filters'));
@@ -54,10 +57,10 @@
           });
         });
       }
-      document.addEventListener('DOMContentLoaded', restoreCatalog, { once: true });
+      document.addEventListener('DOMContentLoaded', restorePage, { once: true });
       window.addEventListener('pageshow', function (event) {
         if (!event.persisted) return;
-        restoreCatalog();
+        restorePage();
       });
       {% block page_setup %}{% endblock %}
       document.addEventListener('click', function (event) {

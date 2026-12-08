@@ -43,7 +43,19 @@
       });
 {% endblock %}
 {% block content %}
-  <section class="hero" aria-labelledby="catalog-title">
+  <section class="hero showcase-hero" aria-labelledby="catalog-title">
+    <svg class="showcase-illustration" viewBox="0 0 320 180" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M16 170V15h288v155M16 94h288M16 153h288M28 94v59m264-59v59"/>
+      <rect x="48" y="27" width="108" height="48" rx="4"/>
+      <path d="M57 35h90v31H57zm45 40v13m-24 0h48"/>
+      <rect x="189" y="42" width="88" height="41" rx="4"/>
+      <circle cx="213" cy="62" r="13"/><circle cx="250" cy="62" r="13"/>
+      <path d="M213 57v10m-5-5h10m32-5v10m-5-5h10m-52 21v7h32v-7"/>
+      <rect x="58" y="106" width="36" height="36" rx="4"/>
+      <path d="M66 114h20v20H66zm-14 2h6m-6 8h6m-6 8h6m36-16h6m-6 8h6m-6 8h6"/>
+      <rect x="130" y="118" width="61" height="24" rx="3"/>
+      <path d="M143 129h18m9 0h8m40 13v-35h15v35m10 0v-29h15v29m10 0v-35h15v35"/>
+    </svg>
     <p class="eyebrow">PCForge / Галерея комплектующих</p>
     <h1 id="catalog-title">Каталог деталей</h1>
     <p class="muted">Сравнение цен магазинов и объявлений Авито в одном месте.</p>
@@ -63,7 +75,9 @@
         {% endfor %}
       </select>
     </div>
-    <a id="catalog-reset" href="{% url 'catalog' %}"{% if not q and not selected_category %} hidden{% endif %}>Сбросить фильтры</a>
+    <div class="catalog-reset-panel"{% if q or selected_category %} data-active{% else %} inert{% endif %}>
+      <div><a id="catalog-reset" href="{% url 'catalog' %}">Сбросить фильтры</a></div>
+    </div>
   </form>
   {% live_catalog_rows components q selected_category as catalog %}
   <div class="card-grid" id="catalog-grid">

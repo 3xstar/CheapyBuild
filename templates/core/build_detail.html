@@ -5,7 +5,7 @@
   <section class="hero" aria-labelledby="build-title">
     <h1 id="build-title">{{ build.title }}</h1>
     {% if build.description %}{{ build.description|linebreaks }}{% endif %}
-    <div class="build-card-meta">
+    <div class="build-card-meta build-detail-badges">
       {% if build.purpose %}
         <span class="tag" title="{{ build.purpose.1 }}">Назначение ПК — {{ build.purpose.0 }}</span>
       {% endif %}

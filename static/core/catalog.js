@@ -37,6 +37,7 @@ function initializeCatalog(filters) {
   const query = filters.elements.q;
   const category = filters.elements.category;
   const reset = document.querySelector('#catalog-reset');
+  const resetPanel = reset.closest('.catalog-reset-panel');
   const grid = document.querySelector('#catalog-grid');
   const empty = document.querySelector('#catalog-empty');
   const cards = Array.from(grid.querySelectorAll('.component-card'), card => ({
@@ -84,7 +85,9 @@ function initializeCatalog(filters) {
       (!category.value || entry.category === category.value)
       && (entry.title.includes(text) || entry.brand.includes(text))
     ));
-    reset.hidden = !text && !category.value;
+    const hasFilters = Boolean(text || category.value);
+    resetPanel.toggleAttribute('data-active', hasFilters);
+    resetPanel.inert = !hasFilters;
     if (matches.size) empty.hidden = true;
 
     const exits = [];

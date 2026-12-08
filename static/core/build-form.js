@@ -1,6 +1,36 @@
 (() => {
   const items = document.querySelector('#build-items');
   const form = items.closest('form');
+  const identityToggle = document.querySelector('#build-identity-toggle');
+  const identityFields = document.querySelector('#build-identity-fields');
+  const name = document.querySelector('#build-name');
+  const descriptionPreview = document.querySelector('#build-description-preview');
+  const titleInput = form.elements.title;
+  const descriptionInput = form.elements.description;
+
+  function setIdentityExpanded(expanded) {
+    identityToggle.setAttribute('aria-expanded', String(expanded));
+    identityFields.inert = !expanded;
+  }
+
+  function updateIdentityPreview() {
+    name.textContent = titleInput.value.trim() || 'Новая сборка';
+    const description = descriptionInput.value.trim();
+    descriptionPreview.textContent = description.length > 160
+      ? description.slice(0, 159) + '…'
+      : description;
+    descriptionPreview.hidden = !description;
+  }
+
+  setIdentityExpanded(identityFields.hasAttribute('data-has-errors'));
+  identityToggle.hidden = false;
+  identityToggle.addEventListener('click', () => setIdentityExpanded(identityFields.inert));
+  titleInput.addEventListener('input', updateIdentityPreview);
+  descriptionInput.addEventListener('input', updateIdentityPreview);
+  form.addEventListener('invalid', event => {
+    if (identityFields.contains(event.target)) setIdentityExpanded(true);
+  }, true);
+
   const totalForms = document.getElementById(items.dataset.totalFormsId);
   const maxForms = Number(form.querySelector('[name$="-MAX_NUM_FORMS"]').value) || Infinity;
   const pool = document.querySelector('#formset-rows');

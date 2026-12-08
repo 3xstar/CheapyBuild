@@ -53,17 +53,17 @@
       <dl class="comparison-grid">
         <div>
           <dt>Минимум в магазинах</dt>
-          <dd>{% if min_retail_price != None %}<strong class="numeric"><span class="price-nowrap">{{ min_retail_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет данных{% endif %}</dd>
+          <dd>{% if min_retail_price != None %}<strong class="numeric"{% if retail_markup != None %} style="--retail-markup: {{ retail_markup|floatformat:'2u' }}%"{% endif %}><span class="price-nowrap">{{ min_retail_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет данных{% endif %}</dd>
         </div>
         <div>
           <dt>Очищенная средняя Авито</dt>
-          <dd>{% if avg_avito_price != None %}<strong class="numeric"><span class="price-nowrap">{{ avg_avito_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет подходящих объявлений{% endif %}</dd>
-          {% if avito_difference != None %}
-            <dd class="tag">{% if avg_avito_price < min_retail_price %}Экономия <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% elif avg_avito_price > min_retail_price %}Дороже на <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% else %}Цены совпадают{% endif %}</dd>
-          {% endif %}
+          <dd>{% if avg_avito_price != None %}<strong class="numeric comparison-avito"><span class="price-nowrap">{{ avg_avito_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет подходящих объявлений{% endif %}</dd>
         </div>
       </dl>
       <p class="muted">Объявления с оценкой риска 60 и выше исключены из средней. Цены могут включать демонстрационные данные.</p>
+      {% if avito_difference != None %}
+        <div class="comparison-footer"><span class="tag comparison-difference{% if avg_avito_price < min_retail_price %} risk-badge risk-low{% endif %}">{% if avg_avito_price < min_retail_price %}Экономия <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% elif avg_avito_price > min_retail_price %}Дороже на <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% else %}Цены совпадают{% endif %}</span></div>
+      {% endif %}
     </section>
     <section class="card" aria-labelledby="stores-title">
       <h2 id="stores-title">Предложения официальных магазинов</h2>

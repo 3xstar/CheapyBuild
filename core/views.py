@@ -49,12 +49,19 @@ def component_detail(request, pk):
     prices = component_prices([pk])
     retail = prices[BuildItem.Source.RETAIL].get(pk)
     avito = prices[BuildItem.Source.AVITO].get(pk)
+    retail_markup = None
+    if retail is not None and avito is not None:
+        if avito > 0:
+            retail_markup = max(0, min(50, (retail - avito) * 100 / avito))
+        else:
+            retail_markup = 50 if retail > avito else 0
     return render(request, 'core/component_detail.html', {
         'component': component,
         'retail_prices': retail_prices,
         'avito_listings': avito_listings,
         'min_retail_price': retail,
         'avg_avito_price': avito,
+        'retail_markup': retail_markup,
         'avito_difference': abs(retail - avito) if retail is not None and avito is not None else None,
         'user_builds': request.user.pc_builds.filter(is_saved=True).order_by('-created_at', '-pk')
         if request.user.is_authenticated else (),

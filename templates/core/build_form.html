@@ -3,10 +3,20 @@
 {% block title %}{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}{% endblock %}
 {% block content %}
   <p><a href="{% url 'build_list' %}">← К моим сборкам</a></p>
-  <h1 class="build-heading">{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}</h1>
   <form class="build-form" method="post">
     {% csrf_token %}
-    <div class="card">{{ form.as_div }}</div>
+    <section class="card build-identity" aria-labelledby="build-name">
+      <div class="build-identity-header">
+        <div>
+          <h1 id="build-name">{{ form.title.value|default:"Новая сборка" }}</h1>
+          <p id="build-description-preview" class="muted"{% if not form.description.value %} hidden{% endif %}>{{ form.description.value|default_if_none:""|truncatechars:160 }}</p>
+        </div>
+        <button class="button" id="build-identity-toggle" type="button" aria-controls="build-identity-fields" aria-expanded="true" hidden>Изменить название и описание</button>
+      </div>
+      <div class="build-identity-fields" id="build-identity-fields"{% if form.errors %} data-has-errors{% endif %}>
+        <div><div class="build-identity-inputs">{{ form.as_div }}</div></div>
+      </div>
+    </section>
     <section class="card workbench" id="workbench" aria-labelledby="workbench-title" hidden>
       <h2 id="workbench-title">Стенд сборки</h2>
       <div class="workbench-layout">

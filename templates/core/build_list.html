@@ -1,8 +1,30 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Мои сборки{% endblock %}
+{% block page_setup %}
+      document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+            || event.shiftKey || event.altKey || !event.target.closest('[data-build-open]')) return;
+        try {
+          sessionStorage.setItem(scrollKey, window.scrollY);
+        } catch (error) {
+          // Navigation still works when storage is unavailable.
+        }
+      });
+{% endblock %}
 {% block content %}
-  <section class="hero" aria-labelledby="builds-title">
+  <section class="hero showcase-hero" aria-labelledby="builds-title">
+    <svg class="showcase-illustration" viewBox="0 0 320 180" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="40" y="13" width="241" height="144" rx="9"/>
+      <path d="M58 157v10h25v-10m155 0v10h25v-10M233 13v144M49 128h184m-166 0V27h151v101"/>
+      <circle cx="256" cy="47" r="15"/><circle cx="256" cy="85" r="15"/><circle cx="256" cy="123" r="15"/>
+      <path d="M251 42l10 10m0-10-10 10m0 28 10 10m0-10-10 10m0 28 10 10m0-10-10 10"/>
+      <rect x="91" y="40" width="53" height="49" rx="3"/>
+      <path d="M99 49h37m-37 10h37m-37 10h37m-37 10h37m16-37v38m9-38v38m9-38v38"/>
+      <rect x="78" y="97" width="120" height="22" rx="3"/>
+      <circle cx="106" cy="108" r="6"/><circle cx="139" cy="108" r="6"/><circle cx="172" cy="108" r="6"/>
+      <path d="M81 142h41m9 0h14m53-39h20v-9m-24-58h13"/>
+    </svg>
     <p class="eyebrow">PCForge / Конфигуратор</p>
     <h1 id="builds-title">Мои сборки</h1>
     <a class="button primary" data-build-form href="{% url 'build_create' %}">Новая сборка</a>
@@ -44,7 +66,7 @@
     {% for build in builds %}
       <article class="card build-card">
         <header>
-          <h2><a href="{% url 'build_detail' build.pk %}">{{ build.title }}</a></h2>
+          <h2><a data-build-open href="{% url 'build_detail' build.pk %}">{{ build.title }}</a></h2>
           <div class="build-card-meta">
             <time class="muted" datetime="{{ build.created_at|date:'Y-m-d' }}">{{ build.created_at|date:'d.m.Y' }}</time>
             {% if build.missing_parts %}
@@ -86,7 +108,7 @@
           {% elif build.savings != None %}
             <p><span class="tag">Цена совпадает с розничной</span></p>
           {% endif %}
-          <a class="button primary" data-build-form href="{% url 'build_edit' build.pk %}">Открыть в конфигураторе</a>
+          <a class="button primary" data-build-form data-build-open href="{% url 'build_edit' build.pk %}">Открыть в конфигураторе</a>
         </footer>
       </article>
     {% empty %}<p class="empty">У вас пока нет сборок.</p>{% endfor %}
