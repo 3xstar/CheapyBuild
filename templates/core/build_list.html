@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Мои сборки{% endblock %}
 {% block content %}
   <section class="hero" aria-labelledby="builds-title">
@@ -6,14 +7,84 @@
     <h1 id="builds-title">Мои сборки</h1>
     <a class="button primary" href="{% url 'build_create' %}">Новая сборка</a>
   </section>
-  <div class="card-grid">
+  <section class="card" aria-labelledby="budget-title">
+    <h2 id="budget-title">Автосборка по бюджету</h2>
+    <form method="post" class="selection-form" id="budget-form">
+      {% csrf_token %}
+      {{ budget_form.non_field_errors }}
+      <div class="field">
+        {{ budget_form.budget.label_tag }}
+        {{ budget_form.budget }}
+        {{ budget_form.budget.errors }}
+      </div>
+      <div class="field">
+        {{ budget_form.priority.label_tag }}
+        {{ budget_form.priority }}
+        {{ budget_form.priority.errors }}
+      </div>
+      <button class="button primary" type="submit">Подобрать сборку</button>
+      <p id="budget-hint" class="muted" aria-live="polite">
+        {% if minimum_budget != None %}
+          Минимальный бюджет для полной сборки из каталога: от <span class="price-nowrap">{{ minimum_budget|floatformat:'-2g' }} ₽</span>.
+        {% else %}
+          Для выбранного источника пока нет полного совместимого комплекта.
+        {% endif %}
+      </p>
+    </form>
+    {{ minimums|json_script:'budget-minimums' }}
+  </section>
+  <div class="card-grid build-grid">
     {% for build in builds %}
       <article class="card build-card">
-        <h2><a href="{% url 'build_detail' build.pk %}">{{ build.title }}</a></h2>
-        <p class="muted">Создана {{ build.created_at|date:'d.m.Y' }}</p>
+        <header>
+          <h2><a href="{% url 'build_detail' build.pk %}">{{ build.title }}</a></h2>
+          <div class="build-card-meta">
+            <time class="muted" datetime="{{ build.created_at|date:'Y-m-d' }}">{{ build.created_at|date:'d.m.Y' }}</time>
+            {% if build.missing_parts %}
+              <span class="tag risk-badge risk-medium">Не хватает деталей: {{ build.missing_parts|length }}</span>
+            {% elif build.warnings %}
+              <span class="tag risk-badge risk-medium">Проверьте совместимость</span>
+            {% else %}
+              <span class="tag risk-badge risk-low">Готова к работе</span>
+            {% endif %}
+          </div>
+        </header>
         {% if build.description %}<p>{{ build.description|truncatechars:160 }}</p>{% endif %}
-        {% include 'core/_build_summary.html' with build=build only %}
+        {% if build.purpose %}<p><span class="tag">{{ build.purpose.0 }}</span></p>{% endif %}
+        <ul class="build-card-parts" aria-label="Комплектующие сборки">
+          {% for item in build.items.all %}
+            <li>
+              <span class="build-slot-label">{{ item.component.category.slug|upper }}</span>
+              <span>{{ item.component.name }}</span>
+            </li>
+          {% endfor %}
+          {% for part in build.missing_parts %}
+            <li class="build-slot-empty"><span>{{ part }}</span><small>Не выбрано</small></li>
+          {% endfor %}
+        </ul>
+        {% if build.warnings %}
+          <ul class="warning-list">
+            {% for warning in build.warnings %}<li>{{ warning }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+        <footer class="build-card-footer">
+          <dl>
+            <div><dt>Итого</dt><dd><span class="price-nowrap">{{ build.total_price|floatformat:'2g' }} ₽</span></dd></div>
+            <div><dt>В магазинах</dt><dd>{% if build.retail_total != None %}<span class="price-nowrap">{{ build.retail_total|floatformat:'2g' }} ₽</span>{% else %}Нет данных{% endif %}</dd></div>
+          </dl>
+          {% if build.savings > 0 %}
+            <p><span class="tag risk-badge risk-low">Экономия <span class="price-nowrap">{{ build.savings|floatformat:'2g' }} ₽</span></span></p>
+          {% elif build.savings < 0 %}
+            <p><span class="tag risk-badge risk-medium">Разница с розницей <span class="price-nowrap">{{ build.savings|floatformat:'2g' }} ₽</span></span></p>
+          {% elif build.savings != None %}
+            <p><span class="tag">Цена совпадает с розничной</span></p>
+          {% endif %}
+          <a class="button primary" href="{% url 'build_edit' build.pk %}">Открыть в конфигураторе</a>
+        </footer>
       </article>
     {% empty %}<p class="empty">У вас пока нет сборок.</p>{% endfor %}
   </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'core/budget-build.js' %}" defer></script>
 {% endblock %}

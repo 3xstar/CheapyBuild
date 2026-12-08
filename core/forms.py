@@ -1,6 +1,18 @@
+from django import forms
 from django.forms import ModelForm, inlineformset_factory
 
 from .models import BuildItem, Component, PCBuild
+from .utils import BUDGET_SOURCES
+
+
+class BudgetBuildForm(forms.Form):
+    budget = forms.DecimalField(
+        label='Максимальный бюджет, ₽', min_value=1, max_digits=13, decimal_places=2,
+        widget=forms.NumberInput(attrs={'aria-describedby': 'budget-hint'}),
+    )
+    priority = forms.ChoiceField(
+        label='Источник цен', choices=BUDGET_SOURCES.items(), initial='mixed',
+    )
 
 
 class PCBuildForm(ModelForm):

@@ -1,13 +1,13 @@
 import re
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from urllib.parse import urljoin, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
 from django.db import transaction
-from django.db.models import Avg
+from django.db.models import Avg, Min
 
-from .models import AvitoListing
+from .models import AvitoListing, BuildItem, Component, RetailPrice
 
 
 STOP_PHRASES = (
@@ -138,17 +138,37 @@ def parse_avito_prices(component):
         return False
 
 
+REQUIRED_PARTS = {
+    'cpu': 'Процессор', 'motherboard': 'Материнская плата', 'ram': 'ОЗУ',
+    'gpu': 'Видеокарта', 'ssd': 'Накопитель SSD', 'psu': 'Блок питания',
+    'cooler': 'Кулер', 'case': 'Корпус',
+}
+CATEGORY_SLUGS = {name.casefold(): slug for slug, name in REQUIRED_PARTS.items()}
+CASE_SIZES = {'atx': {'atx', 'matx', 'mini-itx'}, 'matx': {'matx', 'mini-itx'},
+              'mini-itx': {'mini-itx'}, 'e-atx': {'e-atx', 'atx', 'matx', 'mini-itx'}}
+
+
+def _memory_types(component):
+    memory = component.memory_type.strip().casefold()
+    return {f'ddr{version}' for version in re.findall(r'ddr\s*(\d+)', memory)} or ({memory} if memory else set())
+
+
+def component_kind(component):
+    category = component.category
+    return CATEGORY_SLUGS.get(category.name.casefold(), category.slug)
+
+
+def missing_build_parts(components):
+    present = {component_kind(component) for component in components}
+    return [name for slug, name in REQUIRED_PARTS.items() if slug not in present]
+
+
 def check_build_compatibility(components):
     """Возвращает предупреждения, которые следуют из известных характеристик."""
-    categories = {
-        'процессор': 'cpu', 'материнская плата': 'motherboard', 'озу': 'ram',
-        'блок питания': 'psu', 'корпус': 'case',
-    }
     parts = {}
     known_tdp = []
     for component in components:
-        category = component.category
-        kind = categories.get(category.name.casefold(), category.slug)
+        kind = component_kind(component)
         parts.setdefault(kind, []).append(component)
         if kind != 'psu' and component.tdp_watts is not None:
             known_tdp.append(component.tdp_watts)
@@ -158,9 +178,18 @@ def check_build_compatibility(components):
     if any(cpu.socket and board.socket and cpu.socket.casefold() != board.socket.casefold()
            for board in boards for cpu in parts.get('cpu', [])):
         warnings.append('Сокет процессора не совпадает с сокетом материнской платы.')
-    if any(ram.memory_type and board.memory_type and ram.memory_type.casefold() != board.memory_type.casefold()
+    if any(board.socket and cooler.socket and board.socket.casefold() != cooler.socket.casefold()
+           for board in boards for cooler in parts.get('cooler', [])):
+        warnings.append('Сокет кулера не совпадает с сокетом материнской платы.')
+    if any(ram.memory_type and board.memory_type and not _memory_types(ram) & _memory_types(board)
            for board in boards for ram in parts.get('ram', [])):
         warnings.append('Тип памяти ОЗУ не совпадает с типом памяти материнской платы.')
+    if any(cpu.memory_type and board.memory_type and not _memory_types(cpu) & _memory_types(board)
+           for board in boards for cpu in parts.get('cpu', [])):
+        warnings.append('Тип памяти процессора не совпадает с типом памяти материнской платы.')
+    if any(cpu.memory_type and ram.memory_type and not _memory_types(cpu) & _memory_types(ram)
+           for cpu in parts.get('cpu', []) for ram in parts.get('ram', [])):
+        warnings.append('Тип памяти ОЗУ не совпадает с типом памяти процессора.')
     # Известное потребление — нижняя граница, даже если часть TDP не указана.
     required_watts = sum(known_tdp) + 150
     if known_tdp and any(
@@ -168,10 +197,194 @@ def check_build_compatibility(components):
         for psu in parts.get('psu', [])
     ):
         warnings.append('Мощность блока питания меньше суммарного потребления деталей с запасом 150 Вт.')
-    supported = {'atx': {'atx', 'matx'}, 'matx': {'matx'}}
     for case in parts.get('case', []):
-        allowed = supported.get((case.form_factor or '').casefold())
-        if allowed and any(board.form_factor and board.form_factor.casefold() not in allowed for board in boards):
+        if case.form_factor and any(
+            board.form_factor and not _case_fits(case, board) for board in boards
+        ):
             warnings.append('Форм-фактор материнской платы не подходит под корпус.')
             break
     return warnings
+
+
+def _case_fits(case, board):
+    size = case.form_factor.casefold()
+    return board.form_factor.casefold() in CASE_SIZES.get(size, {size})
+
+
+def round_price(price):
+    return price.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) if price is not None else None
+
+
+def component_prices(component_ids=None):
+    sources = (
+        (BuildItem.Source.RETAIL, RetailPrice.objects.all(), Min('price')),
+        (BuildItem.Source.AVITO, AvitoListing.objects.filter(is_suspicious=False), Avg('price')),
+    )
+    result = {}
+    for source, offers, aggregate in sources:
+        if component_ids is not None:
+            offers = offers.filter(component_id__in=component_ids)
+        rows = offers.order_by().values('component_id').annotate(value=aggregate)
+        result[source] = {pk: round_price(price) for pk, price in rows.values_list('component_id', 'value')}
+    return result
+
+
+def _ram_capacity(component):
+    name = component.name.casefold()
+    kit = re.search(r'(\d+)\s*[xх×]\s*(\d+)\s*(?:gb|гб)', name)
+    if kit:
+        return int(kit[1]) * int(kit[2])
+    capacity = re.search(r'(\d+)\s*(?:gb|гб)\b', name)
+    return int(capacity[1]) if capacity else 0
+
+
+def _performance(component, kind):
+    name = component.name.casefold()
+    if kind == 'gpu':
+        model = re.search(r'\b(rtx|gtx|rx)\s*(\d{3,4})', name)
+        if model:
+            family, number = model.groups()
+            if family == 'gtx' or len(number) == 3:
+                return 1
+            if family == 'rx':
+                if number == '7900' and 'xtx' in name:
+                    return 4
+                tier = int(number[2:]) if number[0] == '9' else int(number[1]) * 10
+                return 3 if tier >= 70 else 2
+            tier = int(number[2:])
+            return 4 if tier >= 80 and int(number[0]) >= 3 else 3 if tier >= 70 else 2
+        if re.search(r'\barc\s+[ab][57]\d{2}', name):
+            return 2
+        return 0
+    cpu = re.search(r'\b(?:ryzen\s+|core\s+(?:ultra\s+)?i?|i)([3579])\b', name)
+    return {'3': 1, '5': 2, '7': 3, '9': 4}[cpu[1]] if cpu else 0
+
+
+def classify_build(components, total):
+    parts = {kind: [] for kind in REQUIRED_PARTS}
+    for component in components:
+        kind = component_kind(component)
+        if kind in parts:
+            parts[kind].append(component)
+    if not all(parts.values()):
+        return None
+
+    gpu = max(_performance(part, 'gpu') for part in parts['gpu'])
+    cpu = max(_performance(part, 'cpu') for part in parts['cpu'])
+    ram = sum(_ram_capacity(part) for part in parts['ram'])
+    tdp = sum(part.tdp_watts or 0 for part in components if component_kind(part) != 'psu')
+    if gpu >= 4 and cpu >= 3 and ram >= 32 and tdp >= 300 and total >= 130000:
+        label = 'Тяжёлый 3D-рендеринг, монтаж и работа с ИИ'
+        reason = 'Видеокарта старшего класса и мощный процессор подходят для ресурсоёмких задач.'
+    elif gpu >= 3 and cpu >= 2 and ram >= 16 and tdp >= 180:
+        label = '2K / Ультра гейминг и стриминг'
+        reason = 'Уровень видеокарты, процессора и объём памяти подходят для игр в 1440p и стриминга.'
+    elif gpu >= 2 and cpu >= 1 and ram >= 8:
+        label = 'Full HD гейминг'
+        reason = 'Уровень видеокарты и процессора позволяет ориентироваться на игры в 1080p.'
+    else:
+        label = 'Офис и учёба'
+        reason = 'По доступным характеристикам сборка ориентирована на повседневные задачи.'
+    memory = f'{ram} ГБ ОЗУ' if ram else 'объём ОЗУ не указан'
+    power = f'учтённый TDP {tdp} Вт' if tdp else 'TDP не указан'
+    return label, f'{reason} {memory}, {power}.'
+
+
+BUDGET_SOURCES = {
+    BuildItem.Source.RETAIL: 'Магазины',
+    BuildItem.Source.AVITO: 'Авито',
+    'mixed': 'Смешанный',
+}
+
+
+class BudgetCatalog:
+    def __init__(self):
+        self.parts = {kind: [] for kind in REQUIRED_PARTS}
+        for part in Component.objects.select_related('category').order_by('pk'):
+            kind = component_kind(part)
+            if kind in self.parts:
+                self.parts[kind].append(part)
+        self.prices = component_prices()
+
+    def select(self, priority, budget=None):
+        """Ищет минимум цены или максимум оценки производительности в пределах бюджета."""
+        sources = self.prices if priority == 'mixed' else (priority,)
+        offers = {}
+        for kind, parts in self.parts.items():
+            offers[kind] = []
+            for part in parts:
+                prices = [(self.prices[source].get(part.pk), source) for source in sources]
+                prices = [(price, source) for price, source in prices if price is not None and price > 0]
+                if prices:
+                    price, source = min(prices, key=lambda offer: offer[0])
+                    offers[kind].append((part, source, price))
+            offers[kind].sort(key=lambda offer: offer[2])
+
+        best = None
+        best_cost = None
+        best_score = -1
+        for board_offer in offers['motherboard']:
+            board = board_offer[0]
+            memory = _memory_types(board)
+            if not (board.socket and memory and board.form_factor):
+                continue
+            groups = [
+                [offer for offer in offers['cpu'] if offer[0].tdp_watts is not None
+                 and offer[0].socket.casefold() == board.socket.casefold()
+                 and (not offer[0].memory_type or _memory_types(offer[0]) & memory)],
+                [offer for offer in offers['ram']
+                 if _memory_types(offer[0]) & memory],
+                [offer for offer in offers['gpu'] if offer[0].tdp_watts is not None],
+                offers['ssd'],
+                [offer for offer in offers['cooler'] if not offer[0].socket
+                 or offer[0].socket.casefold() == board.socket.casefold()],
+                [offer for offer in offers['case'] if offer[0].form_factor and _case_fits(offer[0], board)],
+            ]
+            power_supplies = [offer for offer in offers['psu'] if offer[0].tdp_watts]
+            if not all(groups) or not power_supplies:
+                continue
+            max_power = max(offer[0].tdp_watts for offer in power_supplies)
+            scores = [
+                [3 * _performance(part, 'cpu') for part, _, _ in groups[0]],
+                [min(_ram_capacity(part), 64) // 8 for part, _, _ in groups[1]],
+                [6 * _performance(part, 'gpu') for part, _, _ in groups[2]],
+                *([0] * len(group) for group in groups[3:]),
+            ]
+            min_remaining = [power_supplies[0][2]]
+            max_remaining = [0]
+            for group, group_scores in reversed(list(zip(groups, scores))):
+                min_remaining.insert(0, min_remaining[0] + group[0][2])
+                max_remaining.insert(0, max_remaining[0] + max(group_scores))
+            seen = [{} for _ in min_remaining]
+
+            def search(index, selected, cost, watts, score):
+                nonlocal best, best_cost, best_score
+                lower_cost = cost + min_remaining[index]
+                upper_score = score + max_remaining[index] if budget is not None else 0
+                if watts > max_power or (budget is not None and lower_cost > budget):
+                    return
+                if best is not None and (upper_score, -lower_cost) <= (best_score, -best_cost):
+                    return
+                cpu_memory = frozenset(_memory_types(selected[1][0])) if index == 1 else frozenset()
+                state = (watts, score, cpu_memory)
+                previous = seen[index].get(state)
+                if previous is not None and previous <= cost:
+                    return
+                seen[index][state] = cost
+                if index == len(groups):
+                    psu = next(offer for offer in power_supplies if offer[0].tdp_watts >= watts)
+                    total = cost + psu[2]
+                    if budget is not None and total > budget:
+                        return
+                    if best is None or (score, -total) > (best_score, -best_cost):
+                        best, best_cost, best_score = (*selected, psu), total, score
+                    return
+                for offer, quality in zip(groups[index], scores[index]):
+                    if cpu_memory and not memory & cpu_memory & _memory_types(offer[0]):
+                        continue
+                    search(index + 1, (*selected, offer), cost + offer[2],
+                           watts + (offer[0].tdp_watts or 0),
+                           score + quality if budget is not None else 0)
+
+            search(0, (board_offer,), board_offer[2], 150 + (board.tdp_watts or 0), 0)
+        return best, best_cost

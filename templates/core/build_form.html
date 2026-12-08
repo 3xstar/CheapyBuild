@@ -1,33 +1,53 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static catalog_prices %}
 {% block title %}{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}{% endblock %}
 {% block content %}
   {% if build.pk %}<p><a href="{% url 'build_detail' build.pk %}">← К сборке</a></p>
   {% else %}<p><a href="{% url 'build_list' %}">← Мои сборки</a></p>{% endif %}
-  <h1>{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}</h1>
+  <h1 class="build-heading">{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}</h1>
   <form class="build-form" method="post">
     {% csrf_token %}
     <div class="card">{{ form.as_div }}</div>
+    <section class="card" id="build-completeness" aria-labelledby="build-completeness-title" hidden>
+      <h2 id="build-completeness-title">Комплектность ПК</h2>
+      <p id="build-missing" aria-live="polite"></p>
+    </section>
+    <section class="card workbench" id="workbench" aria-labelledby="workbench-title" hidden>
+      <h2 id="workbench-title">Стенд сборки</h2>
+      <div class="workbench-layout">
+        <div class="workbench-diagram">
+          {% include 'core/_build_stand.html' %}
+        </div>
+        <ul class="workbench-parts" id="workbench-parts"></ul>
+        <p class="muted" id="workbench-empty">Выберите комплектующие, чтобы установить их на стенд.</p>
+      </div>
+      <div class="workbench-summary" aria-live="polite" aria-atomic="true">
+        <div><span class="muted">Итоговая стоимость</span><strong class="numeric" id="build-total"></strong></div>
+        <div><strong id="build-compatibility"></strong><p class="muted" id="build-power"></p></div>
+      </div>
+    </section>
     <section aria-labelledby="parts-title">
       <h2 id="parts-title">Комплектующие</h2>
-      <p class="muted">Для магазина используется минимальная цена, для Авито — средняя без подозрительных объявлений. Итог и совместимость показаны после сохранения.</p>
+      <p class="muted">Для магазина используется минимальная цена, для Авито — средняя без подозрительных объявлений.</p>
       {{ formset.management_form }}
       {{ formset.non_form_errors }}
       <div id="build-items" data-total-forms-id="{{ formset.management_form.TOTAL_FORMS.id_for_label }}"{% if not build.pk and not formset.is_bound %} data-prefill-component{% endif %}>
-        {% for item_form in formset %}
-          <fieldset class="card build-item">
-            <legend>Позиция {{ forloop.counter }}</legend>
-            {{ item_form.as_div }}
-          </fieldset>
-        {% endfor %}
+        <div class="build-slots" id="build-slots" hidden></div>
+        <div id="formset-rows">
+          {% for item_form in formset %}
+            <div class="build-item">
+              {{ item_form.as_div }}
+            </div>
+          {% endfor %}
+        </div>
       </div>
       <template id="new-item-template">
-        <fieldset class="card build-item">
-          <legend>Новая позиция</legend>
+        <div class="build-item">
           {{ formset.empty_form.as_div }}
-        </fieldset>
+        </div>
       </template>
-      <button class="button" type="button" id="add-build-item" hidden>Добавить позицию</button>
+      {% configurator_parts as parts %}
+      {{ parts|json_script:"configurator-parts" }}
     </section>
     <button class="button primary" type="submit">Сохранить сборку</button>
   </form>

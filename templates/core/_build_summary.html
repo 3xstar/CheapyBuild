@@ -1,15 +1,22 @@
 <dl class="price-grid">
   <dt>Стоимость сборки</dt>
-  <dd><strong class="numeric">{{ build.total_price|floatformat:2 }} ₽</strong></dd>
+  <dd><strong class="numeric"><span class="price-nowrap">{{ build.total_price|floatformat:2 }} ₽</span></strong></dd>
   {% if build.retail_total != None %}
     <dt>Текущая цена тех же деталей в магазинах</dt>
-    <dd class="numeric">{{ build.retail_total|floatformat:2 }} ₽</dd>
+    <dd class="numeric"><span class="price-nowrap">{{ build.retail_total|floatformat:2 }} ₽</span></dd>
     <dt>{% if build.savings < 0 %}Разница с розницей (сборка дороже){% else %}Экономия относительно розницы{% endif %}</dt>
-    <dd class="numeric">{{ build.savings|floatformat:2 }} ₽</dd>
+    <dd class="numeric"><span class="price-nowrap">{{ build.savings|floatformat:2 }} ₽</span></dd>
   {% else %}
     <dt>Сравнение с розницей</dt><dd>Недостаточно данных для сравнения</dd>
   {% endif %}
 </dl>
+{% if build.purpose %}
+  <div class="purpose-card">
+    <p class="muted">Ориентировочное назначение ПК</p>
+    <strong>{{ build.purpose.0 }}</strong>
+    <p>{{ build.purpose.1 }}</p>
+  </div>
+{% endif %}
 {% if build.warnings %}
   <p><strong>Предупреждения о совместимости</strong></p>
   <ul class="warning-list">

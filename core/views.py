@@ -1,4 +1,4 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth import login
@@ -6,20 +6,17 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Avg, Min, Prefetch, Q, prefetch_related_objects
+from django.db.models import Min, Prefetch, Q, prefetch_related_objects
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .forms import BuildItemFormSet, PCBuildForm
-from .models import AvitoListing, BuildItem, Category, Component, PCBuild, RetailPrice
-from .utils import check_build_compatibility, parse_avito_prices
-
-
-def _round_price(price):
-    if price is None:
-        return None
-    return price.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+from .forms import BudgetBuildForm, BuildItemFormSet, PCBuildForm
+from .models import BuildItem, Category, Component, PCBuild, RetailPrice
+from .utils import (
+    BUDGET_SOURCES, BudgetCatalog, check_build_compatibility, classify_build,
+    component_kind, component_prices, missing_build_parts, parse_avito_prices,
+)
 
 
 @require_safe
@@ -42,20 +39,61 @@ def catalog(request):
     })
 
 
-@require_safe
+@require_http_methods(['GET', 'HEAD', 'POST'])
 def component_detail(request, pk):
+    if request.method == 'POST':
+        return _add_component(request, pk)
     component = get_object_or_404(Component.objects.select_related('category'), pk=pk)
     retail_prices = component.retail_prices.order_by('price', 'pk')
     avito_listings = component.avito_listings.order_by('suspicion_score', 'price', 'pk')
+    prices = component_prices([pk])
+    retail = prices[BuildItem.Source.RETAIL].get(pk)
+    avito = prices[BuildItem.Source.AVITO].get(pk)
     return render(request, 'core/component_detail.html', {
         'component': component,
         'retail_prices': retail_prices,
         'avito_listings': avito_listings,
-        'min_retail_price': retail_prices.aggregate(value=Min('price'))['value'],
-        'avg_avito_price': _round_price(
-            avito_listings.filter(is_suspicious=False).aggregate(value=Avg('price'))['value']
-        ),
+        'min_retail_price': retail,
+        'avg_avito_price': avito,
+        'avito_difference': abs(retail - avito) if retail is not None and avito is not None else None,
+        'user_builds': request.user.pc_builds.order_by('-created_at', '-pk') if request.user.is_authenticated else (),
     })
+
+
+@login_required
+@csrf_protect
+def _add_component(request, pk):
+    component = get_object_or_404(Component.objects.select_related('category'), pk=pk)
+    source = request.POST.get('source')
+    price = component_prices([pk]).get(source, {}).get(pk)
+    target = request.POST.get('build', '')
+    if price is None or (target != 'new' and not (target.isascii() and target.isdecimal() and len(target) <= 18)):
+        messages.error(request, 'Выберите сборку и доступный источник цены.')
+        return redirect('component_detail', pk=pk)
+
+    with transaction.atomic():
+        if target == 'new':
+            build = PCBuild.objects.create(owner=request.user, title=f'Сборка с {component.name}'[:200])
+        else:
+            build = _get_owned_build(request, int(target), lock=True)
+        kind = component_kind(component)
+        same_kind = [
+            item for item in build.items.select_related('component__category').order_by('pk')
+            if component_kind(item.component) == kind
+        ]
+        item = next((item for item in same_kind if item.component_id == pk and item.source == source), None)
+        if item is None:
+            same_part = next((item for item in same_kind if item.component_id == pk), None)
+            if same_part:
+                item = same_part
+            elif same_kind and kind not in {'ram', 'ssd'}:
+                item = same_kind[0]
+            else:
+                item = BuildItem(build=build)
+        item.component, item.source, item.price = component, source, price
+        item.save()
+    messages.success(request, f'{component.name} добавлен в сборку «{build.title}».')
+    return redirect('build_detail', pk=build.pk)
 
 
 @require_POST
@@ -85,8 +123,9 @@ def _build_items_prefetch():
     return Prefetch('items', queryset=BuildItem.objects.select_related('component__category').order_by('pk'))
 
 
-def _get_owned_build(request, pk):
-    build = get_object_or_404(PCBuild, pk=pk)
+def _get_owned_build(request, pk, *, lock=False):
+    queryset = PCBuild.objects.select_for_update() if lock else PCBuild.objects.all()
+    build = get_object_or_404(queryset, pk=pk)
     if build.owner_id != request.user.pk:
         raise PermissionDenied
     return build
@@ -103,7 +142,10 @@ def _summarize_builds(builds):
     for build in builds:
         items = list(build.items.all())
         build.total_price = sum((item.price for item in items), Decimal('0.00'))
-        build.warnings = check_build_compatibility([item.component for item in items])
+        components = [item.component for item in items]
+        build.warnings = check_build_compatibility(components)
+        build.missing_parts = missing_build_parts(components)
+        build.purpose = classify_build(components, build.total_price) if not build.warnings else None
         build.retail_total = None
         build.savings = None
         if items and all(item.component_id in retail_prices for item in items):
@@ -112,12 +154,37 @@ def _summarize_builds(builds):
 
 
 @login_required
-@require_safe
+@require_http_methods(['GET', 'HEAD', 'POST'])
 def build_list(request):
+    budget_form = BudgetBuildForm(request.POST if request.method == 'POST' else None)
+    budget_catalog = BudgetCatalog()
+    minimums = {priority: budget_catalog.select(priority)[1] for priority in BUDGET_SOURCES}
+    if request.method == 'POST' and budget_form.is_valid():
+        priority = budget_form.cleaned_data['priority']
+        budget = budget_form.cleaned_data['budget']
+        minimum = minimums[priority]
+        if minimum is None:
+            budget_form.add_error(None, 'Для выбранного источника нет полного совместимого комплекта.')
+        elif budget < minimum:
+            budget_form.add_error('budget', 'Бюджет ниже минимальной стоимости совместимой сборки.')
+        else:
+            selection, _ = budget_catalog.select(priority, budget)
+            with transaction.atomic():
+                build = PCBuild.objects.create(owner=request.user, title='Автосборка по бюджету')
+                BuildItem.objects.bulk_create(
+                    BuildItem(build=build, component=part, source=source, price=price)
+                    for part, source, price in selection
+                )
+            messages.success(request, 'Совместимая сборка сохранена.')
+            return redirect('build_detail', pk=build.pk)
+
     builds = list(PCBuild.objects.filter(owner_id=request.user.pk)
                   .prefetch_related(_build_items_prefetch()).order_by('-created_at', '-pk'))
     _summarize_builds(builds)
-    return render(request, 'core/build_list.html', {'builds': builds})
+    return render(request, 'core/build_list.html', {
+        'builds': builds, 'budget_form': budget_form, 'minimums': minimums,
+        'minimum_budget': minimums.get(budget_form['priority'].value()),
+    })
 
 
 @login_required
@@ -149,15 +216,9 @@ def _set_changed_item_prices(formset):
             continue
         changed_forms[form.cleaned_data['source']].append(form)
 
-    retail_ids = {form.instance.component_id for form in changed_forms[BuildItem.Source.RETAIL]}
-    avito_ids = {form.instance.component_id for form in changed_forms[BuildItem.Source.AVITO]}
-    prices_by_source = {
-        BuildItem.Source.RETAIL: _retail_minimums(retail_ids),
-        BuildItem.Source.AVITO: dict(AvitoListing.objects.filter(
-            component_id__in=avito_ids, is_suspicious=False,
-        ).order_by().values('component_id').annotate(value=Avg('price'))
-            .values_list('component_id', 'value')),
-    }
+    prices_by_source = component_prices({
+        form.instance.component_id for forms in changed_forms.values() for form in forms
+    })
     valid = True
     for source, forms in changed_forms.items():
         for form in forms:
@@ -166,7 +227,7 @@ def _set_changed_item_prices(formset):
                 form.add_error('source', 'Для этой детали нет цены из выбранного источника.')
                 valid = False
             else:
-                form.instance.price = _round_price(price)
+                form.instance.price = price
     return valid
 
 
@@ -196,6 +257,9 @@ def build_create(request):
 @login_required
 @require_http_methods(['GET', 'POST'])
 def build_edit(request, pk):
+    if request.method == 'POST':
+        with transaction.atomic():
+            return _build_form(request, _get_owned_build(request, pk, lock=True))
     return _build_form(request, _get_owned_build(request, pk))
 
 

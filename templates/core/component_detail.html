@@ -1,38 +1,84 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ component.name }}{% endblock %}
 {% block content %}
-  <p><a href="{% url 'catalog' %}">← Каталог</a></p>
-  <section class="hero" aria-labelledby="component-title">
+  <p><a data-catalog-return href="{% url 'catalog' %}">← Каталог</a></p>
+  <section class="hero component-hero" aria-labelledby="component-title">
     <p class="eyebrow">{{ component.category.name }} / {{ component.brand }}</p>
     <h1 id="component-title">{{ component.name }}</h1>
-    {% include 'core/_component_preview.html' with component=component only %}
-    {% if component.socket or component.memory_type or component.tdp_watts != None or component.form_factor %}
+    <div class="component-gallery">
+      {% include 'core/_component_preview.html' with component=component only %}
+    </div>
+  </section>
+  <section class="card" aria-labelledby="spec-title">
+    <h2 id="spec-title">Характеристики</h2>
       <dl class="specs">
-        {% if component.socket %}<dt>Сокет</dt><dd>{{ component.socket }}</dd>{% endif %}
-        {% if component.memory_type %}<dt>Тип памяти</dt><dd>{{ component.memory_type }}</dd>{% endif %}
-        {% if component.tdp_watts != None %}<dt>Мощность</dt><dd class="numeric">{{ component.tdp_watts }} Вт</dd>{% endif %}
-        {% if component.form_factor %}<dt>Форм-фактор</dt><dd>{{ component.form_factor }}</dd>{% endif %}
+        <div><dt>Бренд</dt><dd>{{ component.brand }}</dd></div>
+        {% if component.socket %}<div><dt>Сокет</dt><dd>{{ component.socket }}</dd></div>{% endif %}
+        {% if component.memory_type %}<div><dt>Тип памяти</dt><dd>{{ component.memory_type }}</dd></div>{% endif %}
+        {% if component.tdp_watts != None %}<div><dt>Мощность</dt><dd>{{ component.tdp_watts }} Вт</dd></div>{% endif %}
+        {% if component.form_factor %}<div><dt>Форм-фактор</dt><dd>{{ component.form_factor }}</dd></div>{% endif %}
       </dl>
-    {% endif %}
   </section>
   <section class="card" aria-labelledby="price-title">
     <h2 id="price-title">Сравнение цен</h2>
-    <dl class="price-grid">
-      <dt>Минимум в магазинах</dt>
-      <dd>{% if min_retail_price != None %}<strong class="numeric">{{ min_retail_price|floatformat:2 }} ₽</strong>{% else %}Нет данных{% endif %}</dd>
-      <dt>Очищенная средняя Авито</dt>
-      <dd>{% if avg_avito_price != None %}<strong class="numeric">{{ avg_avito_price|floatformat:2 }} ₽</strong>{% else %}Нет подходящих объявлений{% endif %}</dd>
+    <dl class="comparison-grid">
+      <div>
+        <dt>Минимум в магазинах</dt>
+        <dd>{% if min_retail_price != None %}<strong class="numeric"><span class="price-nowrap">{{ min_retail_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет данных{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Очищенная средняя Авито</dt>
+        <dd>{% if avg_avito_price != None %}<strong class="numeric"><span class="price-nowrap">{{ avg_avito_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет подходящих объявлений{% endif %}</dd>
+        {% if avito_difference != None %}
+          <dd class="tag">{% if avg_avito_price < min_retail_price %}Экономия <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% elif avg_avito_price > min_retail_price %}Дороже на <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% else %}Цены совпадают{% endif %}</dd>
+        {% endif %}
+      </div>
     </dl>
     <p class="muted">Объявления с оценкой риска 60 и выше исключены из средней. Цены могут включать демонстрационные данные.</p>
     <ul class="store-list">
       {% for offer in retail_prices %}
-        <li>
-          {% if '.example/' in offer.url %}<span>{{ offer.store_name }}</span>
-          {% else %}<a href="{{ offer.url }}">{{ offer.store_name }}</a>{% endif %}
-          — <span class="numeric">{{ offer.price|floatformat:2 }} ₽</span>
+        <li class="store-offer">
+          <div class="offer-badges">
+            <span class="tag">{{ offer.store_name }}</span>
+            {% if offer.price == min_retail_price %}<span class="tag risk-badge risk-low">Минимум</span>{% endif %}
+          </div>
+          <strong class="numeric"><span class="price-nowrap">{{ offer.price|floatformat:'2g' }} ₽</span></strong>
+          {% with store=offer.store_name|lower %}
+            <a class="button external-offer-link"
+               href="{% if offer.url and '.example/' not in offer.url %}{{ offer.url }}{% elif 'dns' in store or 'днс' in store %}https://www.dns-shop.ru/search/?q={{ component.name|urlencode:'' }}{% elif 'ситилинк' in store or 'citilink' in store %}https://www.citilink.ru/search/?text={{ component.name|urlencode:'' }}{% else %}https://www.dns-shop.ru/search/?q={{ component.name|urlencode:'' }}{% endif %}"
+               target="_blank" rel="noopener noreferrer">{% if offer.url and '.example/' not in offer.url or 'dns' in store or 'днс' in store or 'ситилинк' in store or 'citilink' in store %}Перейти в магазин ↗{% else %}Найти в DNS ↗{% endif %}</a>
+          {% endwith %}
         </li>
       {% empty %}<li>Нет предложений магазинов.</li>{% endfor %}
     </ul>
+  </section>
+  <section class="card" aria-labelledby="add-part-title">
+    <h2 id="add-part-title">Добавить в сборку</h2>
+    {% if not user.is_authenticated %}
+      <a class="button primary" href="{% url 'login' %}?next={{ request.path|urlencode }}">Войти</a>
+    {% elif min_retail_price != None or avg_avito_price != None %}
+      <form class="selection-form" method="post" action="{% url 'component_detail' component.pk %}">
+        {% csrf_token %}
+        <div class="field">
+          <label for="target-build">Сборка</label>
+          <select name="build" id="target-build">
+            {% for build in user_builds %}<option value="{{ build.pk }}">{{ build.title }}</option>{% endfor %}
+            <option value="new">+ Создать новую сборку</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="part-source">Источник цены</label>
+          <select name="source" id="part-source">
+            {% if min_retail_price != None %}<option value="retail">Магазины · {{ min_retail_price|floatformat:'2g' }}&nbsp;₽</option>{% endif %}
+            {% if avg_avito_price != None %}<option value="avito">Авито · {{ avg_avito_price|floatformat:'2g' }}&nbsp;₽</option>{% endif %}
+          </select>
+        </div>
+        <button class="button primary" type="submit">Добавить в сборку</button>
+      </form>
+    {% else %}
+      <p class="muted">Для детали пока нет цены.</p>
+    {% endif %}
   </section>
   <section class="card" aria-labelledby="avito-title">
     <h2 id="avito-title">Объявления Авито</h2>
@@ -41,7 +87,6 @@
         {% csrf_token %}
         <button class="button primary" type="submit">Обновить цены</button>
       </form>
-      <a class="button" href="{% url 'build_create' %}?component={{ component.pk }}">Добавить в сборку</a>
     </div>
     <details class="listing-details">
       <summary>Все объявления ({{ avito_listings|length }})</summary>
@@ -49,17 +94,32 @@
       <p class="muted">Баллы отражают признаки риска, а не вероятность обмана. Низкий балл не гарантирует надёжность продавца.</p>
       <div class="listing-list">
         {% for listing in avito_listings %}
-          <article class="listing">
-            <h3>{% if '.example/' in listing.url %}{{ listing.title }}{% else %}<a href="{{ listing.url }}">{{ listing.title }}</a>{% endif %}</h3>
-            <p><strong class="numeric">{{ listing.price|floatformat:2 }} ₽</strong>{% if listing.city %} · {{ listing.city }}{% endif %}</p>
-            {% if listing.description %}<p>{{ listing.description }}</p>{% endif %}
-            <p>Отзывы продавца: {% if listing.seller_reviews != None %}{{ listing.seller_reviews }}{% else %}нет данных{% endif %}.</p>
-            <p><label for="risk-{{ listing.pk }}">Риск: {% if listing.suspicion_score >= 60 %}высокий{% elif listing.suspicion_score >= 30 %}средний{% else %}низкий{% endif %} · <span class="numeric">{{ listing.suspicion_score }} из 100</span></label></p>
-            <progress id="risk-{{ listing.pk }}" class="risk-meter {% if listing.suspicion_score >= 60 %}risk-high{% elif listing.suspicion_score >= 30 %}risk-medium{% else %}risk-low{% endif %}" max="100" value="{{ listing.suspicion_score }}" aria-describedby="reason-{{ listing.pk }}">{{ listing.suspicion_score }} из 100</progress>
-            <p id="reason-{{ listing.pk }}">{{ listing.suspicion_reason|default:'По правилам оценки признаки риска не найдены.' }}</p>
-          </article>
+          {% with score=listing.suspicion_score %}
+            <article class="listing {% if score >= 60 %}risk-high{% elif score >= 30 %}risk-medium{% else %}risk-low{% endif %}">
+              <header class="listing-header">
+                <h3>{{ listing.title }}</h3>
+                {% if listing.city %}<p class="muted">{{ listing.city }}</p>{% endif %}
+                <div class="listing-price-row">
+                  <strong class="numeric listing-price"><span class="price-nowrap">{{ listing.price|floatformat:'2g' }} ₽</span></strong>
+                  <label class="tag risk-badge" for="risk-{{ listing.pk }}">Риск: {% if score >= 60 %}высокий{% elif score >= 30 %}средний{% else %}низкий{% endif %} · {{ score }} из 100</label>
+                </div>
+              </header>
+              <div class="listing-body">
+                {% if listing.description %}<p>{{ listing.description }}</p>{% endif %}
+                <p class="muted">Отзывы продавца: {% if listing.seller_reviews != None %}{{ listing.seller_reviews }}{% else %}нет данных{% endif %}.</p>
+                <progress id="risk-{{ listing.pk }}" class="risk-meter" max="100" value="{{ score }}" aria-describedby="reason-{{ listing.pk }}">{{ score }} из 100</progress>
+                <p class="muted" id="reason-{{ listing.pk }}">{{ listing.suspicion_reason|default:'По правилам оценки признаки риска не найдены.' }}</p>
+              </div>
+              <a class="button external-offer-link"
+                 href="{% if listing.url and '.example/' not in listing.url %}{{ listing.url }}{% else %}https://www.avito.ru/rossiya?q={{ listing.title|urlencode:'' }}{% endif %}"
+                 target="_blank" rel="noopener noreferrer">Открыть на Авито ↗</a>
+            </article>
+          {% endwith %}
         {% empty %}<p class="empty">Сохранённых объявлений пока нет.</p>{% endfor %}
       </div>
     </details>
   </section>
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'core/catalog.js' %}" defer></script>
 {% endblock %}

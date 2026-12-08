@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load catalog_prices %}
+{% load catalog_prices static %}
 {% block content %}
   <section class="hero" aria-labelledby="catalog-title">
     <p class="eyebrow">PCForge / Галерея комплектующих</p>
@@ -7,7 +7,7 @@
     <p class="muted">Сравнение цен магазинов и объявлений Авито в одном месте.</p>
   </section>
   <p class="message">Каталог может содержать демонстрационные предложения. Они приведены для примера и не отражают действующие цены.</p>
-  <form class="filters" method="get" action="{% url 'catalog' %}">
+  <form class="filters" id="catalog-filters" method="get" action="{% url 'catalog' %}" role="search">
     <div class="field">
       <label for="catalog-query">Название или бренд</label>
       <input id="catalog-query" type="search" name="q" value="{{ q }}" placeholder="Например, Ryzen">
@@ -21,32 +21,41 @@
         {% endfor %}
       </select>
     </div>
-    <button class="button primary" type="submit">Найти</button>
-    {% if q or selected_category %}<a href="{% url 'catalog' %}">Сбросить фильтры</a>{% endif %}
+    <a id="catalog-reset" href="{% url 'catalog' %}"{% if not q and not selected_category %} hidden{% endif %}>Сбросить фильтры</a>
   </form>
-  {% catalog_rows components as rows %}
-  <div class="card-grid">
-    {% for component, avito_price in rows %}
-      <article class="card component-card">
+  {% live_catalog_rows components q selected_category as catalog %}
+  <div class="card-grid" id="catalog-grid">
+    {% for component, avito_price, visible in catalog.rows %}
+      <article class="card component-card" data-title="{{ component.name }}" data-brand="{{ component.brand }}" data-category="{{ component.category.slug }}"{% if not visible %} hidden{% endif %}>
         {% include 'core/_component_preview.html' with component=component only %}
         <p class="tag">{{ component.category.name }}</p>
-        <h2><a href="{% url 'component_detail' component.pk %}">{{ component.name }}</a></h2>
+        <h2><a data-catalog-detail href="{% url 'component_detail' component.pk %}">{{ component.name }}</a></h2>
         <p class="muted">{{ component.brand }}</p>
         {% if component.socket or component.memory_type or component.form_factor or component.tdp_watts is not None %}
-          <p class="muted">
-            {% if component.socket %}<span>Сокет: {{ component.socket }}</span>{% endif %}
-            {% if component.memory_type %}{% if component.socket %} · {% endif %}<span>{{ component.memory_type }}</span>{% endif %}
-            {% if component.form_factor %}{% if component.socket or component.memory_type %} · {% endif %}<span>{{ component.form_factor }}</span>{% endif %}
-            {% if component.tdp_watts is not None %}{% if not component.socket or not component.memory_type or not component.form_factor %}{% if component.socket or component.memory_type or component.form_factor %} · {% endif %}<span class="numeric">{{ component.tdp_watts }} Вт</span>{% endif %}{% endif %}
-          </p>
+          <ul class="component-spec-tags" aria-label="Характеристики">
+            {% if component.socket %}<li class="tag">Сокет {{ component.socket }}</li>{% endif %}
+            {% if component.memory_type %}<li class="tag">{{ component.memory_type }}</li>{% endif %}
+            {% if component.form_factor %}<li class="tag">{{ component.form_factor }}</li>{% endif %}
+            {% if component.tdp_watts is not None %}<li class="tag">TDP {{ component.tdp_watts }} Вт</li>{% endif %}
+          </ul>
         {% endif %}
-        {% with offer=component.retail_offers.0 %}
-          <p>Минимум в магазинах: {% if offer %}<strong class="numeric">{{ offer.price|floatformat:2 }} ₽</strong>{% else %}<span class="muted">нет данных</span>{% endif %}</p>
-        {% endwith %}
-        <p>Средняя на Авито: {% if avito_price is not None %}<strong class="numeric">{{ avito_price|floatformat:2 }} ₽</strong>{% else %}<span class="muted">нет данных</span>{% endif %}</p>
+        <dl class="catalog-prices">
+          {% with offer=component.retail_offers.0 %}
+            <div>
+              <dt>Магазины от</dt>
+              <dd>{% if offer %}<span class="price-nowrap">{{ offer.price|floatformat:2 }} ₽</span>{% else %}нет данных{% endif %}</dd>
+            </div>
+          {% endwith %}
+          <div>
+            <dt>Авито средн.</dt>
+            <dd>{% if avito_price is not None %}<span class="price-nowrap">{{ avito_price|floatformat:2 }} ₽</span>{% else %}нет данных{% endif %}</dd>
+          </div>
+        </dl>
       </article>
-    {% empty %}
-      <p class="empty">Комплектующие не найдены.</p>
     {% endfor %}
+    <p class="empty" id="catalog-empty" role="status"{% if catalog.has_matches %} hidden{% endif %}>Комплектующие не найдены.</p>
   </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'core/catalog.js' %}" defer></script>
 {% endblock %}

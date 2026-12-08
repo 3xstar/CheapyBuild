@@ -10,6 +10,17 @@
       <a class="button danger" href="{% url 'build_delete' build.pk %}">Удалить</a>
     </div>
   </section>
+  <section class="card" aria-labelledby="completeness-title">
+    <h2 id="completeness-title">Комплектность ПК</h2>
+    {% if build.missing_parts %}
+      <p>Не хватает</p>
+      <ul class="missing-parts">
+        {% for part in build.missing_parts %}<li class="tag">{{ part }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="tag">Сборка полностью укомплектована</p>
+    {% endif %}
+  </section>
   <section class="card" aria-labelledby="build-summary-title">
     <h2 id="build-summary-title">Итог и совместимость</h2>
     {% include 'core/_build_summary.html' with build=build only %}
@@ -19,7 +30,7 @@
     <h2 id="items-title">Комплектующие</h2>
     <ul class="parts-list">
       {% for item in items %}
-        <li><a href="{% url 'component_detail' item.component_id %}">{{ item.component.name }}</a> · {{ item.component.category.name }} · {{ item.get_source_display }} · <span class="numeric">{{ item.price|floatformat:2 }} ₽</span></li>
+        <li><a href="{% url 'component_detail' item.component_id %}">{{ item.component.name }}</a> · {{ item.component.category.name }} · {{ item.get_source_display }} · <span class="numeric"><span class="price-nowrap">{{ item.price|floatformat:2 }} ₽</span></span></li>
       {% empty %}<li>В сборке пока нет комплектующих.</li>{% endfor %}
     </ul>
   </section>
