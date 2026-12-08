@@ -1,13 +1,15 @@
 {% load static %}
-{% if component.image_url %}
-  <img class="component-preview" src="{{ component.image_url }}" alt="{{ component.name }}" width="320" height="200" loading="lazy" decoding="async">
-{% else %}
-  {% with slug=component.category.slug %}
-    {% if slug == 'cpu' or slug == 'gpu' or slug == 'motherboard' or slug == 'ram' or slug == 'ssd' or slug == 'psu' or slug == 'cooler' or slug == 'case' %}
-      {% static 'img/categories/'|add:slug|add:'.svg' as preview_url %}
-    {% else %}
-      {% static 'img/categories/default.svg' as preview_url %}
-    {% endif %}
-    <img class="component-preview" src="{{ preview_url }}" alt="" width="320" height="200" loading="lazy" decoding="async">
-  {% endwith %}
-{% endif %}
+<div class="component-preview">
+  {% if component.image_url %}
+    <img src="{{ component.image_url }}" alt="{{ component.name }}" width="320" height="200" loading="lazy" decoding="async">
+  {% else %}
+    {% with slug=component.category.slug %}
+      {% if slug == 'cpu' or slug == 'gpu' or slug == 'motherboard' or slug == 'ram' or slug == 'ssd' or slug == 'psu' or slug == 'cooler' or slug == 'case' %}
+        {% static 'img/categories/'|add:slug|add:'.svg' as preview_url %}
+      {% else %}
+        {% static 'img/categories/default.svg' as preview_url %}
+      {% endif %}
+      <img src="{{ preview_url }}" alt="" width="320" height="200" loading="lazy" decoding="async">
+    {% endwith %}
+  {% endif %}
+</div>
