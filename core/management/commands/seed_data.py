@@ -97,7 +97,7 @@ class Command(BaseCommand):
                 store_prices.append(price)
                 offers.append(RetailPrice(
                     component=component, store_name=store_name, price=price,
-                    url=f'https://{domain}.pcforge.example/{demo_path}',
+                    url=f'https://{domain}.cheapybuild.example/{demo_path}',
                 ))
 
             market_price = sum(store_prices) / len(store_prices)
@@ -106,7 +106,7 @@ class Command(BaseCommand):
                     component=component, title=name, description=description,
                     price=(market_price * percent / 100).quantize(Decimal('0.01')),
                     city=city, seller_reviews=reviews,
-                    url=f'https://avito.pcforge.example/{demo_path}/{number}',
+                    url=f'https://avito.cheapybuild.example/{demo_path}/{number}',
                 )
                 calculate_suspicion(listing, market_price)
                 listings.append(listing)
@@ -121,10 +121,19 @@ class Command(BaseCommand):
         ))
 
     def add_missing_prices(self, model, rows):
-        existing = set(model.objects.filter(
+        # Earlier seed runs used a different domain for the same demo records.
+        legacy_urls = {
+            row.url.replace('.cheapybuild.example/', '.pcforge.example/', 1): row.url
+            for row in rows
+        }
+        existing_urls = model.objects.filter(
             component_id__in={row.component_id for row in rows},
-            url__in=[row.url for row in rows],
-        ).values_list('component_id', 'url'))
+            url__in=[*legacy_urls, *legacy_urls.values()],
+        ).values_list('component_id', 'url')
+        existing = {
+            (component_id, legacy_urls.get(url, url))
+            for component_id, url in existing_urls
+        }
         missing = [row for row in rows if (row.component_id, row.url) not in existing]
         model.objects.bulk_create(missing)
         return len(missing)

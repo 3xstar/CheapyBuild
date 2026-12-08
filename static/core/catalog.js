@@ -1,4 +1,4 @@
-const storageKey = 'pcforge_catalog_filters';
+const storageKey = 'cheapybuild_catalog_filters';
 
 function readFilters() {
   try {

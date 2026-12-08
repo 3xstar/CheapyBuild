@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Каталог{% endblock %} — PCForge</title>
+  <title>{% block title %}Каталог{% endblock %} — CheapyBuild</title>
   <script>
     (function () {
       var root = document.documentElement;
@@ -12,17 +12,32 @@
       var currentPage = "{{ request.resolver_match.url_name|escapejs }}";
       var navigationOrder = ['catalog', 'build_list', 'login', 'register'];
       var isCatalog = location.pathname === catalogPath;
-      var scrollKey = isCatalog ? 'pcforge_catalog_scroll'
-        : currentPage === 'build_list' ? 'pcforge_builds_scroll' : null;
-      var slideKey = 'pcforge_page_slide';
+      var scrollKey = isCatalog ? 'cheapybuild_catalog_scroll'
+        : currentPage === 'build_list' ? 'cheapybuild_builds_scroll' : null;
+      var slideKey = 'cheapybuild_page_slide';
+      function migrateStorageKey(storage, key) {
+        var legacyKey = key.replace('cheapybuild', 'pcforge');
+        var legacyValue = storage.getItem(legacyKey);
+        if (legacyValue === null) return;
+        if (storage.getItem(key) === null) storage.setItem(key, legacyValue);
+        storage.removeItem(legacyKey);
+      }
       if (scrollKey && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
       root.classList.add('no-transition');
       try {
-        if (window.localStorage.getItem('pcforge-theme') === 'dark') {
+        migrateStorageKey(window.localStorage, 'cheapybuild-theme');
+        if (window.localStorage.getItem('cheapybuild-theme') === 'dark') {
           root.setAttribute('data-theme', 'dark');
         }
       } catch (error) {
         // Keep the default theme when storage is unavailable.
+      }
+      try {
+        [scrollKey, slideKey, 'cheapybuild_catalog_filters'].filter(Boolean).forEach(function (key) {
+          migrateStorageKey(sessionStorage, key);
+        });
+      } catch (error) {
+        // The page still opens when storage is unavailable.
       }
       try {
         var slide = JSON.parse(sessionStorage.getItem(slideKey));
@@ -40,7 +55,7 @@
             }
           }
           if (!isCatalog) {
-            var savedFilters = JSON.parse(sessionStorage.getItem('pcforge_catalog_filters'));
+            var savedFilters = JSON.parse(sessionStorage.getItem('cheapybuild_catalog_filters'));
             if (savedFilters && savedFilters.path === catalogPath && typeof savedFilters.search === 'string') {
               document.querySelectorAll('[data-catalog-return]').forEach(function (link) {
                 var url = new URL(link.href);
@@ -115,7 +130,7 @@
   <a class="skip-link" href="#main">К содержимому</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="wordmark" href="{% url 'catalog' %}">PCForge</a>
+      <a class="wordmark" href="{% url 'catalog' %}">CheapyBuild</a>
       <nav class="navigation" aria-label="Основная навигация">
         <a data-nav-page="catalog" data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}>
           <svg class="nav-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">

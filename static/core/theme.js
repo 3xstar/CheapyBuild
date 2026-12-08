@@ -2,7 +2,7 @@
   'use strict';
 
   var root = document.documentElement;
-  var storageKey = 'pcforge-theme';
+  var storageKey = 'cheapybuild-theme';
 
   function saveTheme(theme) {
     try {

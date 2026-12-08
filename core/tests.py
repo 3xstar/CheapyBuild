@@ -9,7 +9,7 @@ from .models import AvitoListing, BuildItem, Category, Component, PCBuild, Retai
 from .utils import calculate_suspicion, check_build_compatibility
 
 
-class PCForgeTests(TestCase):
+class CheapyBuildTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cpu = Category.objects.create(name='Процессор', slug='cpu')
