@@ -7,6 +7,12 @@
   <script>
     (function () {
       var root = document.documentElement;
+      var catalogPath = "{% url 'catalog' %}";
+      var buildsPath = "{% url 'build_list' %}";
+      var isCatalog = location.pathname === catalogPath;
+      var scrollKey = 'pcforge_catalog_scroll';
+      var slideKey = 'pcforge_page_slide';
+      if (isCatalog && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
       root.classList.add('no-transition');
       root.classList.add('page-entering');
       try {
@@ -17,10 +23,33 @@
         // Keep the default theme when storage is unavailable.
       }
       var leaving = false;
-      function revealPage() {
-        if (!document.body) return;
+      function revealPage(persisted) {
         leaving = false;
         document.body.classList.remove('is-leaving');
+        delete root.dataset.pageSlide;
+        try {
+          var slide = JSON.parse(sessionStorage.getItem(slideKey));
+          sessionStorage.removeItem(slideKey);
+          if (!persisted && slide && slide.path === location.pathname) {
+            root.dataset.pageSlide = slide.direction;
+          }
+          if (isCatalog && !location.hash) {
+            var savedY = Number(sessionStorage.getItem(scrollKey));
+            if (Number.isFinite(savedY) && savedY >= 0) window.scrollTo(0, savedY);
+          }
+          if (!isCatalog) {
+            var savedFilters = JSON.parse(sessionStorage.getItem('pcforge_catalog_filters'));
+            if (savedFilters && savedFilters.path === catalogPath && typeof savedFilters.search === 'string') {
+              document.querySelectorAll('[data-catalog-return]').forEach(function (link) {
+                var url = new URL(link.href);
+                url.search = savedFilters.search;
+                link.setAttribute('href', url.pathname + url.search + url.hash);
+              });
+            }
+          }
+        } catch (error) {
+          // The page still opens when storage is unavailable.
+        }
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
             root.classList.remove('no-transition');
@@ -28,11 +57,13 @@
           });
         });
       }
-      document.addEventListener('DOMContentLoaded', revealPage, { once: true });
+      document.addEventListener('DOMContentLoaded', function () { revealPage(false); }, { once: true });
       window.addEventListener('pageshow', function (event) {
-        if (event.persisted) root.classList.add('page-entering');
-        revealPage();
+        if (!event.persisted) return;
+        root.classList.add('page-entering');
+        revealPage(true);
       });
+      {% block page_setup %}{% endblock %}
       document.addEventListener('click', function (event) {
         if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
             || event.shiftKey || event.altKey) return;
@@ -44,8 +75,28 @@
         event.preventDefault();
         if (leaving) return;
         leaving = true;
+        var fromBuilds = location.pathname.startsWith(buildsPath);
+        var forward = isCatalog && url.pathname.startsWith(buildsPath);
+        var back = fromBuilds && url.pathname === catalogPath;
+        if (forward || back) root.dataset.pageSlide = forward ? 'forward' : 'back';
+        else delete root.dataset.pageSlide;
         document.body.classList.add('is-leaving');
-        setTimeout(function () { location.assign(url.href); }, 120);
+        var duration = forward || back ? 90 : 80;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0;
+        setTimeout(function () {
+          try {
+            if (forward || back) {
+              sessionStorage.setItem(slideKey, JSON.stringify({
+                path: url.pathname,
+                direction: root.dataset.pageSlide
+              }));
+            }
+            else sessionStorage.removeItem(slideKey);
+          } catch (error) {
+            // Navigation still works when storage is unavailable.
+          }
+          location.assign(url.href);
+        }, duration);
       });
     }());
   </script>

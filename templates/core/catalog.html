@@ -1,5 +1,47 @@
 {% extends 'base.html' %}
 {% load catalog_prices static %}
+{% block page_setup %}
+      function filterValues() {
+        var params = new URLSearchParams(location.search);
+        return JSON.stringify([params.get('q') || '', params.get('category') || '']);
+      }
+
+      var previousFilters = filterValues();
+      function resetCatalogScroll() {
+        var currentFilters = filterValues();
+        if (currentFilters === previousFilters) return;
+        previousFilters = currentFilters;
+        window.scrollTo(0, 0);
+        saveCatalogPosition();
+      }
+
+      function saveCatalogPosition() {
+        try {
+          sessionStorage.setItem(scrollKey, window.scrollY);
+          sessionStorage.setItem('pcforge_catalog_filters', JSON.stringify({
+            path: location.pathname,
+            search: location.search
+          }));
+        } catch (error) {
+          // Navigation still works when storage is unavailable.
+        }
+      }
+
+      window.addEventListener('pagehide', saveCatalogPosition);
+      document.addEventListener('input', function (event) {
+        if (event.target.id === 'catalog-query') resetCatalogScroll();
+      });
+      document.addEventListener('change', function (event) {
+        if (event.target.id === 'catalog-category') resetCatalogScroll();
+      });
+      document.addEventListener('submit', function (event) {
+        if (event.target.id === 'catalog-filters') resetCatalogScroll();
+      });
+      document.addEventListener('click', function (event) {
+        if (event.target.closest('[data-catalog-detail]')) saveCatalogPosition();
+        if (event.target.closest('#catalog-reset')) resetCatalogScroll();
+      });
+{% endblock %}
 {% block content %}
   <section class="hero" aria-labelledby="catalog-title">
     <p class="eyebrow">PCForge / Галерея комплектующих</p>
