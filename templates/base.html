@@ -7,7 +7,7 @@
   <script src="{% static 'core/theme.js' %}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="{% static 'core/site.css' %}">
 </head>
 <body>
@@ -17,8 +17,8 @@
       <a class="wordmark" href="{% url 'catalog' %}">PCForge</a>
       <nav class="navigation" aria-label="Основная навигация">
         <a href="{% url 'catalog' %}">Каталог</a>
+        <a href="{% url 'build_list' %}">Сборки / Конфигуратор</a>
         {% if user.is_authenticated %}
-          <a href="{% url 'build_list' %}">Мои сборки</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button class="button" type="submit">Выйти</button>
