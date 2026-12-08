@@ -36,12 +36,16 @@
   </section>
   <section class="card" aria-labelledby="avito-title">
     <h2 id="avito-title">Объявления Авито</h2>
-    <form action="{% url 'component_refresh' component.pk %}" method="post">
-      {% csrf_token %}
-      <button class="button primary" type="submit">Обновить цены</button>
-    </form>
+    <div class="actions">
+      <form action="{% url 'component_refresh' component.pk %}" method="post">
+        {% csrf_token %}
+        <button class="button primary" type="submit">Обновить цены</button>
+      </form>
+      <a class="button" href="{% url 'build_create' %}?component={{ component.pk }}">Добавить в сборку</a>
+    </div>
     <details class="listing-details">
       <summary>Все объявления ({{ avito_listings|length }})</summary>
+      <p class="muted">Низкий риск: 0–29 (зелёный); средний: 30–59 (жёлтый); высокий: 60–100 (красный).</p>
       <p class="muted">Баллы отражают признаки риска, а не вероятность обмана. Низкий балл не гарантирует надёжность продавца.</p>
       <div class="listing-list">
         {% for listing in avito_listings %}

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}{% endblock %}
 {% block content %}
   {% if build.pk %}<p><a href="{% url 'build_detail' build.pk %}">← К сборке</a></p>
