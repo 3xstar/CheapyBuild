@@ -319,13 +319,13 @@ main:focus { outline: none; }
   overflow: hidden;
 }
 .component-card .component-brand { margin-block-start: 4px; }
-.component-card h2 a::after {
+:is(.component-card, .build-card) h2 a::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: var(--radius-card);
 }
-.component-card h2 a:focus-visible::after {
+:is(.component-card, .build-card) h2 a:focus-visible::after {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -365,7 +365,11 @@ main:focus { outline: none; }
 .catalog-prices .price-nowrap { font: 700 0.85rem/1.4 var(--numeric-font); }
 
 .build-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
-.build-card { gap: 0.9rem; }
+.build-card { position: relative; gap: 0.9rem; }
+.build-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.build-card-heading h2 { min-width: 0; margin-top: 0; }
+.build-card-actions { position: relative; z-index: 1; display: flex; flex: none; gap: 0.35rem; }
+.build-card-actions .button { width: 2rem; min-height: 2rem; padding: 0; }
 .build-card > p { margin: 0; }
 .build-card-meta time { font-size: 0.85rem; }
 .build-detail-badges { gap: 10px; }
@@ -404,7 +408,16 @@ main:focus { outline: none; }
   background: var(--wash);
 }
 .build-card-footer dd { font-weight: 700; }
-.build-card-footer .button { display: flex; width: 100%; justify-content: center; text-align: center; }
+.build-delete-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(28rem, 100% - 2rem);
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  color: var(--text);
+}
+.build-delete-dialog::backdrop { background: rgba(0, 0, 0, 0.52); }
+.build-delete-dialog .actions { justify-content: flex-end; }
 .empty, .message {
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
@@ -454,14 +467,24 @@ input:not([type='checkbox'], [type='hidden']), select, textarea {
 input::placeholder { color: var(--muted); opacity: 1; }
 textarea { resize: vertical; }
 input[type='checkbox'] { accent-color: var(--link); }
-.auth-card { max-width: 440px; margin: 48px auto; }
+main.auth-page {
+  min-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+.auth-card { width: min(100%, 440px); }
 .auth-card h1 { font-size: clamp(1.6rem, 2.5vw, 2rem); line-height: 1.2; white-space: nowrap; }
-.auth-card .helptext {
+.helptext, form p .helptext, ul.errorlist {
   display: block;
+  margin-bottom: 8px;
+  line-height: 1.45;
+}
+.auth-card .helptext {
   margin-top: 0.35rem;
-  color: var(--muted);
   font-size: 0.8125rem;
-  line-height: 1.35;
 }
 .auth-card .helptext ul { margin: 0; padding-inline-start: 1.1rem; }
 .auth-card .helptext li + li { margin-top: 0.15rem; }
@@ -685,7 +708,12 @@ input[type='checkbox'] { accent-color: var(--link); }
 .button:not(:disabled):active { transform: scale(0.98); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 :is(input:not([type="checkbox"]), select, textarea):hover { border-color: var(--focus); }
-:is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 4px var(--focus-halo); }
+:is(select, textarea, input[type='checkbox']):focus { border-color: var(--focus); box-shadow: 0 0 0 4px var(--focus-halo); }
+input:not([type='checkbox']):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
 
 .warning-list { padding-inline-start: 1.25em; }
 .actions { margin-top: 0.75rem; }
@@ -727,7 +755,9 @@ input[type='checkbox'] { accent-color: var(--link); }
   gap: clamp(0.65rem, 2vw, 1.25rem);
 }
 .build-detail-part .component-preview { margin: 0; }
-.build-detail-part h3 { margin: 0.3rem 0 0; font-size: 1.1rem; line-height: 1.35; }
+.build-detail-part-name { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.build-detail-category { margin-left: 0; padding-left: 0; color: var(--muted); font-size: 0.76rem; font-weight: 700; }
+.build-detail-part h3 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
 .build-detail-part-price {
   display: grid;
   justify-items: end;

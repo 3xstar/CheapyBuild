@@ -68,7 +68,21 @@
     {% for build in builds %}
       <article class="card build-card">
         <header>
-          <h2><a data-build-open href="{% url 'build_detail' build.pk %}">{{ build.title }}</a></h2>
+          <div class="build-card-heading">
+            <h2><a data-build-open href="{% url 'build_detail' build.pk %}">{{ build.title }}</a></h2>
+            <div class="build-card-actions">
+              <a class="button" data-build-form data-build-open href="{% url 'build_edit' build.pk %}" title="Редактировать сборку" aria-label="Редактировать сборку">
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>
+                </svg>
+              </a>
+              <a class="button" data-build-delete="{{ build.title }}" href="{% url 'build_delete' build.pk %}" title="Удалить сборку" aria-label="Удалить сборку">
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/>
+                </svg>
+              </a>
+            </div>
+          </div>
           <div class="build-card-meta">
             <time class="muted" datetime="{{ build.created_at|date:'Y-m-d' }}">{{ build.created_at|date:'d.m.Y' }}</time>
             {% if build.missing_parts %}
@@ -110,12 +124,23 @@
           {% elif build.savings != None %}
             <p><span class="tag">Цена совпадает с розничной</span></p>
           {% endif %}
-          <a class="button primary" data-build-form data-build-open href="{% url 'build_edit' build.pk %}">Открыть в конфигураторе</a>
         </footer>
       </article>
     {% empty %}<p class="empty">У вас пока нет сборок.</p>{% endfor %}
   </div>
 {% endblock %}
 {% block scripts %}
+  {% if builds %}
+    <dialog class="card build-delete-dialog" id="build-delete-dialog" aria-labelledby="build-delete-title" aria-describedby="build-delete-description">
+      <h2 id="build-delete-title"></h2>
+      <p id="build-delete-description">Это действие нельзя отменить.</p>
+      <form class="actions" method="post">
+        {% csrf_token %}
+        <button class="button" type="button" autofocus>Отмена</button>
+        <button class="button danger" type="submit">Удалить</button>
+      </form>
+    </dialog>
+    <script src="{% static 'core/build-list.js' %}" defer></script>
+  {% endif %}
   <script src="{% static 'core/budget-build.js' %}" defer></script>
 {% endblock %}

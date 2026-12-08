@@ -54,8 +54,8 @@
         {% for item in items %}
           <article class="build-detail-part">
             {% include 'core/_component_preview.html' with component=item.component category_only=True only %}
-            <div>
-              <span class="tag">{{ item.component.category.name }}</span>
+            <div class="build-detail-part-name">
+              <span class="build-detail-category">{{ item.component.category.name }}</span>
               <h3><a href="{% url 'component_detail' item.component_id %}">{{ item.component.name }}</a></h3>
             </div>
             <div class="build-detail-part-price">

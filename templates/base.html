@@ -10,6 +10,7 @@
       var catalogPath = "{% url 'catalog' %}";
       var buildsPath = "{% url 'build_list' %}";
       var currentPage = "{{ request.resolver_match.url_name|escapejs }}";
+      var navigationOrder = ['catalog', 'build_list', 'login', 'register'];
       var isCatalog = location.pathname === catalogPath;
       var scrollKey = isCatalog ? 'pcforge_catalog_scroll'
         : currentPage === 'build_list' ? 'pcforge_builds_scroll' : null;
@@ -81,7 +82,11 @@
         var back = ((fromBuilds || currentPage === 'component_detail') && url.pathname === catalogPath)
           || (isBuildForm && url.pathname === buildsPath);
         var direction;
-        if (opensBuildDetail || (isBuildDetail && link.hasAttribute('data-build-form'))) direction = 'from-left';
+        var fromTab = navigationOrder.indexOf(currentPage);
+        var toTab = navigationOrder.indexOf(link.dataset.navPage);
+        if (fromTab !== -1 && toTab !== -1 && fromTab !== toTab) {
+          direction = toTab > fromTab ? 'from-right' : 'from-left';
+        } else if (opensBuildDetail || (isBuildDetail && link.hasAttribute('data-build-form'))) direction = 'from-left';
         else if (isBuildDetail && url.pathname === buildsPath) direction = 'from-right';
         else if (forward) direction = 'from-right';
         else if (back) direction = 'from-left';
@@ -112,7 +117,7 @@
     <div class="container header-inner">
       <a class="wordmark" href="{% url 'catalog' %}">PCForge</a>
       <nav class="navigation" aria-label="Основная навигация">
-        <a data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}>
+        <a data-nav-page="catalog" data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}>
           <svg class="nav-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1"/>
             <rect x="14" y="3" width="7" height="7" rx="1"/>
@@ -120,20 +125,20 @@
             <rect x="14" y="14" width="7" height="7" rx="1"/>
           </svg>Каталог
         </a>
-        <a href="{% url 'build_list' %}"{% if request.resolver_match.url_name == 'build_list' %} aria-current="page"{% endif %}>
-          <svg class="nav-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <rect x="5" y="2.5" width="14" height="19" rx="2"/>
-            <path d="M9 7h6m-6 4h6m-3 6h.01"/>
-          </svg>Мои сборки
-        </a>
         {% if user.is_authenticated %}
+          <a data-nav-page="build_list" href="{% url 'build_list' %}"{% if request.resolver_match.url_name == 'build_list' %} aria-current="page"{% endif %}>
+            <svg class="nav-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <rect x="5" y="2.5" width="14" height="19" rx="2"/>
+              <path d="M9 7h6m-6 4h6m-3 6h.01"/>
+            </svg>Мои сборки
+          </a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button class="button" type="submit">Выйти</button>
           </form>
         {% else %}
-          <a href="{% url 'login' %}">Войти</a>
-          <a href="{% url 'register' %}">Регистрация</a>
+          <a data-nav-page="login" href="{% url 'login' %}"{% if request.resolver_match.url_name == 'login' %} aria-current="page"{% endif %}>Войти</a>
+          <a data-nav-page="register" href="{% url 'register' %}"{% if request.resolver_match.url_name == 'register' %} aria-current="page"{% endif %}>Регистрация</a>
         {% endif %}
       </nav>
       <button class="button theme-toggle" id="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" hidden>
@@ -149,7 +154,7 @@
       </button>
     </div>
   </header>
-  <main id="main" class="container" tabindex="-1">
+  <main id="main" class="container{% block main_class %}{% endblock %}" tabindex="-1">
     {% if messages %}
       <div class="messages" role="status">
         {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
