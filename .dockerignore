@@ -1,6 +1,8 @@
 .git
+# Exclude local environment files from the build context.
 **/.env
 **/.env.*
+**/*.env
 .venv
 venv
 **/__pycache__

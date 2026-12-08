@@ -14,5 +14,8 @@ COPY core/ ./core/
 COPY static/ ./static/
 COPY templates/ ./templates/
 
+RUN useradd --create-home --uid 10001 pcforge
+USER pcforge
+
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
