@@ -32,12 +32,12 @@
         <p class="tag">{{ component.category.name }}</p>
         <h2><a href="{% url 'component_detail' component.pk %}">{{ component.name }}</a></h2>
         <p class="muted">{{ component.brand }}</p>
-        {% if component.socket or component.memory_type or component.form_factor or component.tdp_watts %}
+        {% if component.socket or component.memory_type or component.form_factor or component.tdp_watts is not None %}
           <p class="muted">
             {% if component.socket %}<span>Сокет: {{ component.socket }}</span>{% endif %}
             {% if component.memory_type %}{% if component.socket %} · {% endif %}<span>{{ component.memory_type }}</span>{% endif %}
             {% if component.form_factor %}{% if component.socket or component.memory_type %} · {% endif %}<span>{{ component.form_factor }}</span>{% endif %}
-            {% if component.tdp_watts %}{% if not component.socket or not component.memory_type or not component.form_factor %}{% if component.socket or component.memory_type or component.form_factor %} · {% endif %}<span class="numeric">{{ component.tdp_watts }} Вт</span>{% endif %}{% endif %}
+            {% if component.tdp_watts is not None %}{% if not component.socket or not component.memory_type or not component.form_factor %}{% if component.socket or component.memory_type or component.form_factor %} · {% endif %}<span class="numeric">{{ component.tdp_watts }} Вт</span>{% endif %}{% endif %}
           </p>
         {% endif %}
         {% with offer=component.retail_offers.0 %}
