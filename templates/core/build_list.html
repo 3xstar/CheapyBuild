@@ -11,18 +11,25 @@
     <h2 id="budget-title">Автосборка по бюджету</h2>
     <form method="post" class="selection-form" id="budget-form">
       {% csrf_token %}
-      {{ budget_form.non_field_errors }}
       <div class="field">
         {{ budget_form.budget.label_tag }}
         {{ budget_form.budget }}
-        {{ budget_form.budget.errors }}
       </div>
       <div class="field">
         {{ budget_form.priority.label_tag }}
         {{ budget_form.priority }}
-        {{ budget_form.priority.errors }}
       </div>
       <button class="button primary" type="submit">Подобрать сборку</button>
+      {% if budget_form.errors %}
+        <div class="budget-alert" id="budget-error" role="alert">
+          <span aria-hidden="true">⚠</span>
+          <div>
+            {% for errors in budget_form.errors.values %}
+              {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
       <p id="budget-hint" class="muted" aria-live="polite">
         {% if minimum_budget != None %}
           Минимальный бюджет для полной сборки из каталога: от <span class="price-nowrap">{{ minimum_budget|floatformat:'-2g' }} ₽</span>.

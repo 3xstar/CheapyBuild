@@ -8,6 +8,7 @@
     (function () {
       var root = document.documentElement;
       root.classList.add('no-transition');
+      root.classList.add('page-entering');
       try {
         if (window.localStorage.getItem('pcforge-theme') === 'dark') {
           root.setAttribute('data-theme', 'dark');
@@ -15,13 +16,37 @@
       } catch (error) {
         // Keep the default theme when storage is unavailable.
       }
-      document.addEventListener('DOMContentLoaded', function () {
+      var leaving = false;
+      function revealPage() {
+        if (!document.body) return;
+        leaving = false;
+        document.body.classList.remove('is-leaving');
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
             root.classList.remove('no-transition');
+            root.classList.remove('page-entering');
           });
         });
-      }, { once: true });
+      }
+      document.addEventListener('DOMContentLoaded', revealPage, { once: true });
+      window.addEventListener('pageshow', function (event) {
+        if (event.persisted) root.classList.add('page-entering');
+        revealPage();
+      });
+      document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+            || event.shiftKey || event.altKey) return;
+        var link = event.target.closest('a[href^="/"]');
+        if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+        var url = new URL(link.href);
+        if (url.origin !== location.origin) return;
+        if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+        event.preventDefault();
+        if (leaving) return;
+        leaving = true;
+        document.body.classList.add('is-leaving');
+        setTimeout(function () { location.assign(url.href); }, 120);
+      });
     }());
   </script>
   <script defer src="{% static 'core/theme.js' %}"></script>

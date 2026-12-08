@@ -1,24 +1,28 @@
 :root {
   color-scheme: light;
   scrollbar-gutter: stable;
-  --page: #f4f6f9;
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --surface-subtle: #efefe9;
+  --border: #e2e2dc;
+  --text: #18181b;
+  --text-muted: #62626a;
+  --accent: #2563eb;
+  --page: var(--bg);
   --glass: rgba(255, 255, 255, 0.76);
-  --glass-line: rgba(15, 23, 42, 0.08);
-  --surface: #fff;
-  --surface-elevated: #f4f6f9;
-  --line: #e2e8f0;
-  --text: #0f172a;
-  --muted: #475569;
-  --accent: #0284c7;
-  --link: #0369a1;
+  --glass-line: rgba(24, 24, 27, 0.09);
+  --surface-elevated: var(--surface-subtle);
+  --line: var(--border);
+  --muted: var(--text-muted);
+  --link: #1d4ed8;
   --tag-text: var(--link);
   --on-accent: #fff;
-  --focus: #007aff;
-  --focus-halo: rgba(0, 122, 255, 0.16);
-  --wash: #eef5fb;
-  --ripple: rgba(2, 132, 199, 0.13);
-  --shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
-  --lift-shadow: 0 16px 34px rgba(15, 23, 42, 0.1);
+  --focus: var(--accent);
+  --focus-halo: rgba(37, 99, 235, 0.16);
+  --wash: #f3f2ee;
+  --ripple: rgba(37, 99, 235, 0.13);
+  --shadow: 0 10px 30px rgba(24, 24, 27, 0.05);
+  --lift-shadow: 0 16px 34px rgba(24, 24, 27, 0.1);
   --risk-color-low: #15803d;
   --risk-color-medium: #b45309;
   --risk-color-high: #b91c1c;
@@ -72,8 +76,10 @@ body {
   color: var(--text);
   font: 1rem/1.6 var(--body-font);
   overflow-wrap: anywhere;
-  transition: background-color var(--motion);
+  transition: background-color var(--motion), opacity 0.2s var(--ease-water);
 }
+.page-entering body { opacity: 0; transition: none; }
+body.is-leaving { opacity: 0; transition: opacity 0.14s ease-out; }
 
 /* Separate light layers let the gradients crossfade instead of snapping. */
 body::before, body::after {
@@ -85,7 +91,7 @@ body::before, body::after {
   pointer-events: none;
   transition: opacity var(--motion);
 }
-body::before { background: radial-gradient(ellipse at 50% 0%, #fff, #eef2f7 49%, transparent 78%); }
+body::before { background: radial-gradient(ellipse at 50% 0%, #fff, #edece7 49%, transparent 78%); }
 body::after {
   background: radial-gradient(circle at 50% 0%, var(--surface-elevated) 0%, var(--bg) 70%);
   mask-image: linear-gradient(#000 75%, transparent);
@@ -396,24 +402,22 @@ input[type='checkbox'] { accent-color: var(--link); }
 .auth-card button, .build-form > .button { justify-self: start; }
 .build-item { min-inline-size: 0; margin-inline: 0; }
 .build-heading { font-size: clamp(2rem, 5vw, 3.5rem); }
-.detail-prices, .workbench-layout {
+.detail-prices, .workbench-layout, .workbench-diagram-column, .workbench-inventory {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
   gap: 1rem;
 }
-.workbench-selected {  display: grid;
-  gap: 0.75rem;
+.workbench-layout {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
 }
-.workbench-layout h2, #workbench-empty, #build-missing p { margin: 0; }
+.workbench-layout h3 { font-size: 1.15rem; }
+#workbench-empty, #build-missing p { margin: 0; }
 .workbench-missing {
-  align-self: stretch;
-  border-inline-start: 1px solid var(--line);
-  padding-inline-start: 1rem;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 0.75rem;
 }
-#build-missing { margin-block-start: 0.75rem; }
+#build-missing:has(p:not([hidden])) h3 { display: none; }
 #build-missing ul { margin: 0; padding-inline-start: 1.25rem; }
-#build-missing li + li { margin-block-start: 0.35rem; }
 .workbench-diagram {
   display: grid;
   place-items: center;
@@ -514,18 +518,11 @@ input[type='checkbox'] { accent-color: var(--link); }
 }
 .button:disabled { cursor: default; opacity: 0.58; }
 @media (max-width: 55rem) {
-  .workbench-selected { grid-template-columns: minmax(0, 1fr); }
   .build-form .build-slot { grid-template-columns: minmax(0, 1fr); }
   .build-slot .slot-add { grid-column: 1; }
 }
 @media (max-width: 43rem) {
-  .detail-prices, .workbench-layout { grid-template-columns: minmax(0, 1fr); }
-  .workbench-missing {
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--line);
-    padding-inline-start: 0;
-    padding-block-start: 1rem;
-  }
+  .workbench-layout { grid-template-columns: minmax(0, 1fr); }
   .build-slot .build-item {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
@@ -603,14 +600,14 @@ input[type='checkbox'] { accent-color: var(--link); }
   gap: 0.75rem;
 }
 .comparison-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-.specs > div, .comparison-grid > div, .purpose-card {
+.specs > div, .comparison-grid > div {
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface-elevated);
   line-height: 1.55;
 }
-.comparison-grid > div + div, .purpose-card { background: var(--wash); border-color: var(--link); }
+.comparison-grid > div + div { background: var(--wash); border-color: var(--link); }
 .specs dt, .comparison-grid dt { margin-bottom: 0.2rem; color: var(--muted); font-size: 0.85rem; }
 .specs dd, .comparison-grid dd { margin-inline: 0; }
 .specs dd { font: 600 1.05rem/1.55 var(--numeric-font); }
@@ -619,24 +616,23 @@ input[type='checkbox'] { accent-color: var(--link); }
 .store-list, .missing-parts { padding: 0; list-style: none; }
 .store-list, .listing-list {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
 }
-.listing-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .store-offer, .listing {
   display: flex;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface-elevated);
 }
-.store-offer { align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; }
+.store-offer { flex-direction: column; gap: 10px; padding: 12px 16px; }
 .offer-badges, .offer-actions, .missing-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.offer-actions { justify-content: flex-end; gap: 16px; }
+.offer-actions { justify-content: space-between; gap: 8px; margin-top: auto; }
 .offer-actions .numeric { font-size: clamp(1rem, 2vw, 1.35rem); }
 .offer-actions .button { white-space: nowrap; }
 .listing { flex-direction: column; gap: 0.75rem; padding: 1rem; }
 .external-offer-link { align-self: flex-start; margin-top: auto; }
-.purpose-card { margin-block: 0.75rem; }
-.purpose-card p { margin: 0; }
+.preview-save { padding: 0.85rem 1.25rem; font-size: 1rem; }
 .selection-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -644,7 +640,18 @@ input[type='checkbox'] { accent-color: var(--link); }
   gap: 0.75rem;
 }
 .selection-form .button { align-self: end; justify-self: start; }
-.selection-form > :is(p, .errorlist) { grid-column: 1 / -1; }
+.selection-form > :is(p, .budget-alert) { grid-column: 1 / -1; }
+.budget-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger-text) 7%, var(--surface));
+}
+.budget-alert p { margin: 0; }
 
 .listing-details { margin-top: 1.25rem; }
 .listing-details summary {
@@ -702,25 +709,23 @@ input[type='checkbox'] { accent-color: var(--link); }
   .risk-meter::-moz-progress-bar { border-radius: var(--radius-pill); background-color: var(--risk-color); }
 }
 
+@media (max-width: 64rem) {
+  .store-list, .listing-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 40rem) {
   .header-inner { justify-content: space-between; }
   .navigation { order: 1; width: 100%; }
   .filters { grid-template-columns: minmax(0, 1fr); }
   .filters .button { justify-self: start; }
-  .listing-list { grid-template-columns: minmax(0, 1fr); }
-  .store-offer { flex-wrap: wrap; }
-  .offer-actions { margin-inline-start: auto; }
+  .store-list, .listing-list { grid-template-columns: minmax(0, 1fr); }
 }
 
 .no-transition *,
 .no-transition *::before,
 .no-transition *::after { transition: none !important; }
 
-@media (prefers-reduced-motion: no-preference) {
-  main { animation: page-fade 0.15s ease-out both; }
-  .listing-details[open] > :not(summary) { animation: page-fade 0.15s ease-out both; }
-}
+.listing-details[open] > :not(summary) { animation: page-fade 0.2s var(--ease-water) both; }
 @keyframes page-fade {
-  from { opacity: 0.96; }
+  from { opacity: 0; }
   to { opacity: 1; }
 }

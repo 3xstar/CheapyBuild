@@ -56,7 +56,8 @@ def component_detail(request, pk):
         'min_retail_price': retail,
         'avg_avito_price': avito,
         'avito_difference': abs(retail - avito) if retail is not None and avito is not None else None,
-        'user_builds': request.user.pc_builds.order_by('-created_at', '-pk') if request.user.is_authenticated else (),
+        'user_builds': request.user.pc_builds.filter(is_saved=True).order_by('-created_at', '-pk')
+        if request.user.is_authenticated else (),
     })
 
 
@@ -123,8 +124,10 @@ def _build_items_prefetch():
     return Prefetch('items', queryset=BuildItem.objects.select_related('component__category').order_by('pk'))
 
 
-def _get_owned_build(request, pk, *, lock=False):
+def _get_owned_build(request, pk, *, lock=False, allow_preview=False):
     queryset = PCBuild.objects.select_for_update() if lock else PCBuild.objects.all()
+    if not allow_preview:
+        queryset = queryset.filter(is_saved=True)
     build = get_object_or_404(queryset, pk=pk)
     if build.owner_id != request.user.pk:
         raise PermissionDenied
@@ -156,7 +159,10 @@ def _summarize_builds(builds):
 @login_required
 @require_http_methods(['GET', 'HEAD', 'POST'])
 def build_list(request):
-    budget_form = BudgetBuildForm(request.POST if request.method == 'POST' else None)
+    budget_form = BudgetBuildForm(
+        request.POST if request.method == 'POST' else None,
+        initial=request.session.get('autobuild_settings'),
+    )
     budget_catalog = BudgetCatalog()
     minimums = {priority: budget_catalog.select(priority)[1] for priority in BUDGET_SOURCES}
     if request.method == 'POST' and budget_form.is_valid():
@@ -170,15 +176,17 @@ def build_list(request):
         else:
             selection, _ = budget_catalog.select(priority, budget)
             with transaction.atomic():
-                build = PCBuild.objects.create(owner=request.user, title='Автосборка по бюджету')
+                build = PCBuild.objects.create(
+                    owner=request.user, title='Автосборка по бюджету', is_saved=False,
+                )
                 BuildItem.objects.bulk_create(
                     BuildItem(build=build, component=part, source=source, price=price)
                     for part, source, price in selection
                 )
-            messages.success(request, 'Совместимая сборка сохранена.')
+            request.session['autobuild_settings'] = {'budget': str(budget), 'priority': priority}
             return redirect('build_detail', pk=build.pk)
 
-    builds = list(PCBuild.objects.filter(owner_id=request.user.pk)
+    builds = list(PCBuild.objects.filter(owner_id=request.user.pk, is_saved=True)
                   .prefetch_related(_build_items_prefetch()).order_by('-created_at', '-pk'))
     _summarize_builds(builds)
     return render(request, 'core/build_list.html', {
@@ -190,13 +198,22 @@ def build_list(request):
 @login_required
 @require_safe
 def build_detail(request, pk):
-    build = _get_owned_build(request, pk)
+    build = _get_owned_build(request, pk, allow_preview=True)
     prefetch_related_objects([build], _build_items_prefetch())
     _summarize_builds([build])
     return render(request, 'core/build_detail.html', {
         'build': build,
         'items': build.items.all(),
     })
+
+
+@login_required
+@require_POST
+def build_save(request, pk):
+    build = _get_owned_build(request, pk, allow_preview=True)
+    if PCBuild.objects.filter(pk=build.pk, is_saved=False).update(is_saved=True):
+        messages.success(request, 'Сборка сохранена в «Мои сборки».')
+    return redirect('build_detail', pk=pk)
 
 
 def _set_changed_item_prices(formset):

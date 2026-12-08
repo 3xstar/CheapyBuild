@@ -5,10 +5,17 @@ from .models import BuildItem, Component, PCBuild
 from .utils import BUDGET_SOURCES
 
 
+class BudgetField(forms.DecimalField):
+    def to_python(self, value):
+        if isinstance(value, str):
+            value = ''.join(value.split()).replace(',', '.')
+        return super().to_python(value)
+
+
 class BudgetBuildForm(forms.Form):
-    budget = forms.DecimalField(
+    budget = BudgetField(
         label='Максимальный бюджет, ₽', min_value=1, max_digits=13, decimal_places=2,
-        widget=forms.NumberInput(attrs={'aria-describedby': 'budget-hint'}),
+        widget=forms.TextInput(attrs={'inputmode': 'decimal', 'aria-describedby': 'budget-hint budget-error'}),
     )
     priority = forms.ChoiceField(
         label='Источник цен', choices=BUDGET_SOURCES.items(), initial='mixed',

@@ -9,26 +9,29 @@
     {% csrf_token %}
     <div class="card">{{ form.as_div }}</div>
     <section class="card workbench" id="workbench" aria-labelledby="workbench-title" hidden>
+      <h2 id="workbench-title">Стенд сборки</h2>
       <div class="workbench-layout">
-        <section class="workbench-selected" aria-labelledby="workbench-title">
-          <h2 id="workbench-title">Стенд и выбранные комплектующие</h2>
+        <div class="workbench-diagram-column">
           <div class="workbench-diagram">
             {% include 'core/_build_stand.html' %}
           </div>
-          <ul class="workbench-parts" id="workbench-parts" hidden></ul>
-          <p class="muted" id="workbench-empty">Выберите комплектующие, чтобы установить их на стенд.</p>
-        </section>
-        <section class="workbench-missing" aria-labelledby="build-completeness-title">
-          <h2 id="build-completeness-title">Не хватает для полной сборки</h2>
-          <div id="build-missing" aria-live="polite">
-            <ul></ul>
-            <p hidden>Все 8 компонентов выбраны — сборка готова</p>
+          <div class="workbench-summary" aria-live="polite" aria-atomic="true">
+            <div><span class="muted">Итоговая стоимость</span><strong class="numeric" id="build-total"></strong></div>
+            <div><strong id="build-compatibility"></strong><p class="muted" id="build-power"></p></div>
           </div>
-        </section>
-      </div>
-      <div class="workbench-summary" aria-live="polite" aria-atomic="true">
-        <div><span class="muted">Итоговая стоимость</span><strong class="numeric" id="build-total"></strong></div>
-        <div><strong id="build-compatibility"></strong><p class="muted" id="build-power"></p></div>
+        </div>
+        <div class="workbench-inventory">
+          <section aria-labelledby="workbench-installed-title">
+            <h3 id="workbench-installed-title">Установлено в сборку</h3>
+            <ul class="workbench-parts" id="workbench-parts" hidden></ul>
+            <p class="muted" id="workbench-empty">Выберите комплектующие, чтобы установить их на стенд.</p>
+          </section>
+          <section class="workbench-missing" id="build-missing" aria-live="polite">
+            <h3>Осталось добавить</h3>
+            <ul></ul>
+            <p hidden>Все 8 базовых узлов выбраны</p>
+          </section>
+        </div>
       </div>
     </section>
     <section aria-labelledby="parts-title">

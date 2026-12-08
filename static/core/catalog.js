@@ -28,7 +28,7 @@ if (filters) {
     const url = new URL(link.href);
     if (saved?.path === url.pathname && typeof saved.search === 'string') {
       url.search = saved.search;
-      link.href = url.href;
+      link.setAttribute('href', url.pathname + url.search + url.hash);
     }
   }
 }

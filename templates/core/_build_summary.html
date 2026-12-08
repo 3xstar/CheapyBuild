@@ -10,13 +10,6 @@
     <dt>Сравнение с розницей</dt><dd>Недостаточно данных для сравнения</dd>
   {% endif %}
 </dl>
-{% if build.purpose %}
-  <div class="purpose-card">
-    <p class="muted">Ориентировочное назначение ПК</p>
-    <strong>{{ build.purpose.0 }}</strong>
-    <p>{{ build.purpose.1 }}</p>
-  </div>
-{% endif %}
 {% if build.warnings %}
   <p><strong>Предупреждения о совместимости</strong></p>
   <ul class="warning-list">

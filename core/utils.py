@@ -296,6 +296,9 @@ BUDGET_SOURCES = {
     'mixed': 'Смешанный',
 }
 
+RETAIL_PREFERRED_PARTS = ('psu', 'ssd', 'motherboard', 'gpu')
+MAX_RETAIL_MARKUP = Decimal('1.45')
+
 
 class BudgetCatalog:
     def __init__(self):
@@ -387,4 +390,18 @@ class BudgetCatalog:
                            score + quality if budget is not None else 0)
 
             search(0, (board_offer,), board_offer[2], 150 + (board.tdp_watts or 0), 0)
+        if best is not None and priority == 'mixed' and budget is not None:
+            best = list(best)
+            positions = {component_kind(part): index for index, (part, _, _) in enumerate(best)}
+            for kind in RETAIL_PREFERRED_PARTS:
+                index = positions[kind]
+                part, source, price = best[index]
+                if source != BuildItem.Source.AVITO:
+                    continue
+                retail = self.prices[BuildItem.Source.RETAIL].get(part.pk)
+                if retail and price < retail <= price * MAX_RETAIL_MARKUP:
+                    total = best_cost + retail - price
+                    if total <= budget:
+                        best[index] = (part, BuildItem.Source.RETAIL, retail)
+                        best_cost = total
         return best, best_cost

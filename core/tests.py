@@ -202,7 +202,7 @@ class ConfiguratorTests(TestCase):
             self.assertRedirects(response, reverse('build_detail', args=[owned.pk]))
             self.assertContains(response, 'Комплектность ПК')
             self.assertContains(response, 'Блок питания')
-            self.assertNotContains(response, 'Ориентировочное назначение ПК')
+            self.assertNotContains(response, 'Назначение ПК')
         self.assertEqual(owned.items.get().price, Decimal('10000.00'))
         self.assertEqual(PCBuild.objects.count(), 2)
         self.client.post(url, {**data, 'build': 'new'})
@@ -234,7 +234,8 @@ class ConfiguratorTests(TestCase):
         ]:
             with self.subTest(budget=budget):
                 response = self.client.post(url, {'budget': budget, 'priority': 'mixed'}, follow=True)
-                self.assertContains(response, 'Сборка полностью укомплектована')
+                self.assertNotContains(response, 'Комплектность ПК')
+                self.assertContains(response, 'Сохранить в мои сборки')
                 self.assertContains(response, purpose)
                 build = response.context['build']
                 self.assertEqual(build.owner, self.user)
@@ -244,3 +245,22 @@ class ConfiguratorTests(TestCase):
                 self.assertTrue(build.items.filter(component=self.parts[gpu]).exists())
                 self.assertTrue(build.items.filter(component=self.parts[psu]).exists())
                 self.assertEqual(build.items.get(component=ssd).source, BuildItem.Source.AVITO)
+                self.assertFalse(build.is_saved)
+                self.assertEqual(self.client.get(url).context['builds'], [])
+
+        AvitoListing.objects.filter(component=ssd, is_suspicious=False).update(price=3500)
+        for budget, source in [
+            ('58 500', BuildItem.Source.AVITO),
+            ('100\u202f000', BuildItem.Source.RETAIL),
+        ]:
+            with self.subTest(budget=budget):
+                response = self.client.post(url, {'budget': budget, 'priority': 'mixed'}, follow=True)
+                self.assertContains(response, 'Сохранить в мои сборки')
+                build = response.context['build']
+                self.assertEqual(build.items.get(component=ssd).source, source)
+
+        save_url = reverse('build_save', args=[build.pk])
+        self.assertEqual(self.client.get(save_url).status_code, 405)
+        self.assertRedirects(self.client.post(save_url), reverse('build_detail', args=[build.pk]))
+        self.assertEqual(self.client.get(url).context['builds'], [build])
+        self.assertEqual(PCBuild.objects.filter(is_saved=True).count(), 1)

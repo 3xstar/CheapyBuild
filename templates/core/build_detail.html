@@ -6,21 +6,29 @@
     <h1 id="build-title">{{ build.title }}</h1>
     {% if build.description %}{{ build.description|linebreaks }}{% endif %}
     <div class="actions">
-      <a class="button primary" href="{% url 'build_edit' build.pk %}">Редактировать</a>
-      <a class="button danger" href="{% url 'build_delete' build.pk %}">Удалить</a>
+      {% if build.is_saved %}
+        <a class="button primary" href="{% url 'build_edit' build.pk %}">Редактировать</a>
+        <a class="button danger" href="{% url 'build_delete' build.pk %}">Удалить</a>
+      {% else %}
+        <form method="post" action="{% url 'build_save' build.pk %}">
+          {% csrf_token %}
+          <button class="button primary preview-save" type="submit">Сохранить в мои сборки</button>
+        </form>
+        <a class="button" href="{% url 'build_list' %}#budget-form">Пересобрать</a>
+      {% endif %}
     </div>
   </section>
-  <section class="card" aria-labelledby="completeness-title">
+  {% if build.missing_parts %}
+    <section class="card" aria-labelledby="completeness-title">
     <h2 id="completeness-title">Комплектность ПК</h2>
-    {% if build.missing_parts %}
       <p>Не хватает</p>
       <ul class="missing-parts">
         {% for part in build.missing_parts %}<li class="tag">{{ part }}</li>{% endfor %}
       </ul>
-    {% else %}
-      <p class="tag">Сборка полностью укомплектована</p>
-    {% endif %}
-  </section>
+    </section>
+  {% elif build.purpose %}
+    <p><span class="tag" title="{{ build.purpose.1 }}">Назначение ПК — {{ build.purpose.0 }}</span></p>
+  {% endif %}
   <section class="card" aria-labelledby="build-summary-title">
     <h2 id="build-summary-title">Итог и совместимость</h2>
     {% include 'core/_build_summary.html' with build=build only %}

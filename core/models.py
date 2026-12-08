@@ -77,6 +77,7 @@ class PCBuild(models.Model):
     title = models.CharField('Название', max_length=200)
     description = models.TextField('Описание', blank=True)
     created_at = models.DateTimeField('Дата создания', auto_now_add=True)
+    is_saved = models.BooleanField(default=True)
 
     def __str__(self):
         return self.title
