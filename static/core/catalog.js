@@ -72,7 +72,7 @@ function initializeCatalog(filters) {
     card.hidden = false;
     const animation = card.animate(
       visible ? [hiddenFrame, visibleFrame] : [visibleFrame, hiddenFrame],
-      { duration: 160, easing: 'ease', fill: 'both' },
+      { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
     );
     entry.animation = animation;
     animation.onfinish = () => {

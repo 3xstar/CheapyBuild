@@ -69,13 +69,22 @@
   }
 
   function makeGroup(key, label, multiple) {
-    const section = document.createElement('fieldset');
+    const section = document.createElement('div');
     section.className = 'card build-slot';
-    const legend = document.createElement('legend');
-    legend.textContent = label;
+    section.setAttribute('role', 'group');
+    const heading = document.createElement('h3');
+    heading.className = 'slot-heading';
+    heading.id = `slot-heading-${key}`;
+    section.setAttribute('aria-labelledby', heading.id);
+    const icon = document.createElement('img');
+    icon.src = `${slots.dataset.categoryIcons}${key === 'other' ? 'default' : key}.svg`;
+    icon.alt = '';
+    icon.width = 24;
+    icon.height = 24;
+    heading.append(icon, label);
     const controls = document.createElement('div');
     controls.className = 'slot-rows';
-    section.append(legend, controls);
+    section.append(heading, controls);
     const group = { key, section, controls, multiple };
     if (multiple && key !== 'other') {
       group.add = document.createElement('button');
@@ -87,7 +96,7 @@
         addRow(group)?.component.focus();
         refresh();
       });
-      section.append(group.add);
+      controls.after(group.add);
     }
     groups.set(key, group);
     slots.append(section);
@@ -116,7 +125,12 @@
     const row = { element, component, source, removeField, identity };
     removeField.parentElement.hidden = true;
     const sourceField = source.parentElement;
+    component.parentElement.classList.add('slot-component');
     sourceField.classList.add('slot-source');
+    const price = document.createElement('p');
+    price.className = 'slot-price numeric';
+    price.id = `${source.id}-price`;
+    source.setAttribute('aria-describedby', [source.getAttribute('aria-describedby'), price.id].filter(Boolean).join(' '));
     const note = document.createElement('p');
     note.className = 'slot-note';
     note.id = `${component.id}-note`;
@@ -141,8 +155,9 @@
     });
     row.remove = remove;
     row.note = note;
+    row.price = price;
     row.sourceField = sourceField;
-    element.append(remove, note);
+    element.append(price, remove, note);
     component.addEventListener('change', () => {
       const part = byId.get(component.value);
       if (!part && identity.value) {
@@ -226,11 +241,11 @@
         && row.group.controls.children.length === 1;
       const price = part?.[row.source.value];
       row.note.textContent = issue;
+      row.note.hidden = !issue;
       if (part) {
-        if (issue) row.note.append(' · ');
-        row.note.append(price == null ? 'Нет цены для выбранного рынка' : priceSpan(price));
+        row.price.replaceChildren(price == null ? 'Нет цены' : priceSpan(price));
       }
-      row.note.hidden = !row.note.textContent;
+      row.price.hidden = !part;
     }
 
     for (const group of groups.values()) {

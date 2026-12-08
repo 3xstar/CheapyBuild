@@ -8,6 +8,29 @@
   <form class="build-form" method="post">
     {% csrf_token %}
     <div class="card">{{ form.as_div }}</div>
+    <section aria-labelledby="parts-title">
+      <h2 id="parts-title">Комплектующие</h2>
+      <p class="muted">Для магазина используется минимальная цена, для Авито — средняя без подозрительных объявлений.</p>
+      {{ formset.management_form }}
+      {{ formset.non_form_errors }}
+      <div id="build-items" data-total-forms-id="{{ formset.management_form.TOTAL_FORMS.id_for_label }}"{% if not build.pk and not formset.is_bound %} data-prefill-component{% endif %}>
+        <div class="build-slots" id="build-slots" data-category-icons="{% static 'img/categories/' %}" hidden></div>
+        <div id="formset-rows">
+          {% for item_form in formset %}
+            <div class="build-item">
+              {{ item_form.as_div }}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      <template id="new-item-template">
+        <div class="build-item">
+          {{ formset.empty_form.as_div }}
+        </div>
+      </template>
+      {% configurator_parts as parts %}
+      {{ parts|json_script:"configurator-parts" }}
+    </section>
     <section class="card" id="build-completeness" aria-labelledby="build-completeness-title" hidden>
       <h2 id="build-completeness-title">Комплектность ПК</h2>
       <p id="build-missing" aria-live="polite"></p>
@@ -25,29 +48,6 @@
         <div><span class="muted">Итоговая стоимость</span><strong class="numeric" id="build-total"></strong></div>
         <div><strong id="build-compatibility"></strong><p class="muted" id="build-power"></p></div>
       </div>
-    </section>
-    <section aria-labelledby="parts-title">
-      <h2 id="parts-title">Комплектующие</h2>
-      <p class="muted">Для магазина используется минимальная цена, для Авито — средняя без подозрительных объявлений.</p>
-      {{ formset.management_form }}
-      {{ formset.non_form_errors }}
-      <div id="build-items" data-total-forms-id="{{ formset.management_form.TOTAL_FORMS.id_for_label }}"{% if not build.pk and not formset.is_bound %} data-prefill-component{% endif %}>
-        <div class="build-slots" id="build-slots" hidden></div>
-        <div id="formset-rows">
-          {% for item_form in formset %}
-            <div class="build-item">
-              {{ item_form.as_div }}
-            </div>
-          {% endfor %}
-        </div>
-      </div>
-      <template id="new-item-template">
-        <div class="build-item">
-          {{ formset.empty_form.as_div }}
-        </div>
-      </template>
-      {% configurator_parts as parts %}
-      {{ parts|json_script:"configurator-parts" }}
     </section>
     <button class="button primary" type="submit">Сохранить сборку</button>
   </form>

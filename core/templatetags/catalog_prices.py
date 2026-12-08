@@ -9,6 +9,11 @@ from core.utils import component_kind
 register = template.Library()
 
 
+@register.filter
+def split_reasons(value):
+    return [reason for item in (value or '').split(';') if (reason := item.strip())]
+
+
 @register.simple_tag
 def catalog_rows(components):
     components = list(components)
