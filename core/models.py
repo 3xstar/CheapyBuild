@@ -21,6 +21,7 @@ class Component(models.Model):
     memory_type = models.CharField('Тип памяти', max_length=16, blank=True)
     tdp_watts = models.PositiveIntegerField('Мощность, Вт', null=True, blank=True)
     form_factor = models.CharField('Форм-фактор', max_length=16, blank=True)
+    image_url = models.URLField(blank=True, default="")
 
     def __str__(self):
         return self.name
