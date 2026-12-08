@@ -1,10 +1,12 @@
 {% extends 'base.html' %}
+{% load catalog_prices %}
 {% block content %}
   <section class="hero" aria-labelledby="catalog-title">
     <p class="eyebrow">PCForge / Галерея комплектующих</p>
     <h1 id="catalog-title">Каталог деталей</h1>
     <p class="muted">Сравнение цен магазинов и объявлений Авито в одном месте.</p>
   </section>
+  <p class="message">Каталог может содержать демонстрационные предложения. Они приведены для примера и не отражают действующие цены.</p>
   <form class="filters" method="get" action="{% url 'catalog' %}">
     <div class="field">
       <label for="catalog-query">Название или бренд</label>
@@ -22,19 +24,26 @@
     <button class="button primary" type="submit">Найти</button>
     {% if q or selected_category %}<a href="{% url 'catalog' %}">Сбросить фильтры</a>{% endif %}
   </form>
-  <p class="muted">В каталоге могут быть демонстрационные предложения. Это примеры, а не действующие цены.</p>
+  {% catalog_rows components as rows %}
   <div class="card-grid">
-    {% for component in components %}
+    {% for component, avito_price in rows %}
       <article class="card component-card">
         {% include 'core/_component_preview.html' with component=component only %}
         <p class="tag">{{ component.category.name }}</p>
         <h2><a href="{% url 'component_detail' component.pk %}">{{ component.name }}</a></h2>
         <p class="muted">{{ component.brand }}</p>
+        {% if component.socket or component.memory_type or component.form_factor or component.tdp_watts %}
+          <p class="muted">
+            {% if component.socket %}<span>Сокет: {{ component.socket }}</span>{% endif %}
+            {% if component.memory_type %}{% if component.socket %} · {% endif %}<span>{{ component.memory_type }}</span>{% endif %}
+            {% if component.form_factor %}{% if component.socket or component.memory_type %} · {% endif %}<span>{{ component.form_factor }}</span>{% endif %}
+            {% if component.tdp_watts %}{% if not component.socket or not component.memory_type or not component.form_factor %}{% if component.socket or component.memory_type or component.form_factor %} · {% endif %}<span class="numeric">{{ component.tdp_watts }} Вт</span>{% endif %}{% endif %}
+          </p>
+        {% endif %}
         {% with offer=component.retail_offers.0 %}
-          {% if offer %}
-            <p>В магазинах от <strong class="numeric">{{ offer.price|floatformat:2 }} ₽</strong>{% if '.example/' in offer.url %} <span class="tag">Демо</span>{% endif %}</p>
-          {% else %}<p class="muted">Нет розничных цен.</p>{% endif %}
+          <p>Минимум в магазинах: {% if offer %}<strong class="numeric">{{ offer.price|floatformat:2 }} ₽</strong>{% else %}<span class="muted">нет данных</span>{% endif %}</p>
         {% endwith %}
+        <p>Средняя на Авито: {% if avito_price is not None %}<strong class="numeric">{{ avito_price|floatformat:2 }} ₽</strong>{% else %}<span class="muted">нет данных</span>{% endif %}</p>
       </article>
     {% empty %}
       <p class="empty">Комплектующие не найдены.</p>
