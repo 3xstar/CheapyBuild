@@ -203,6 +203,17 @@ main:focus { outline: none; }
   transition: background-color var(--color-motion), border-color var(--color-motion),
               box-shadow var(--color-motion), transform var(--motion);
 }
+.component-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  margin-block-end: 1rem;
+  border-radius: var(--radius-control);
+  background-color: var(--wash);
+}
+.hero .component-preview { max-width: 32rem; }
 .card-grid > .card:nth-child(2) { animation-delay: 45ms; }
 .card-grid > .card:nth-child(3) { animation-delay: 90ms; }
 .card-grid > .card:nth-child(4) { animation-delay: 135ms; }

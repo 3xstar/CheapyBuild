@@ -5,6 +5,7 @@
   <section class="hero" aria-labelledby="component-title">
     <p class="eyebrow">{{ component.category.name }} / {{ component.brand }}</p>
     <h1 id="component-title">{{ component.name }}</h1>
+    {% include 'core/_component_preview.html' with component=component only %}
     {% if component.socket or component.memory_type or component.tdp_watts != None or component.form_factor %}
       <dl class="specs">
         {% if component.socket %}<dt>Сокет</dt><dd>{{ component.socket }}</dd>{% endif %}

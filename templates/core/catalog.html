@@ -26,6 +26,7 @@
   <div class="card-grid">
     {% for component in components %}
       <article class="card component-card">
+        {% include 'core/_component_preview.html' with component=component only %}
         <p class="tag">{{ component.category.name }}</p>
         <h2><a href="{% url 'component_detail' component.pk %}">{{ component.name }}</a></h2>
         <p class="muted">{{ component.brand }}</p>
