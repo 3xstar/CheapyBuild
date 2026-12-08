@@ -60,7 +60,6 @@
           <dd>{% if avg_avito_price != None %}<strong class="numeric comparison-avito"><span class="price-nowrap">{{ avg_avito_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет подходящих объявлений{% endif %}</dd>
         </div>
       </dl>
-      <p class="muted">Объявления с оценкой риска 60 и выше исключены из средней. Цены могут включать демонстрационные данные.</p>
       {% if avito_difference != None %}
         <div class="comparison-footer"><span class="tag comparison-difference{% if avg_avito_price < min_retail_price %} risk-badge risk-low{% endif %}">{% if avg_avito_price < min_retail_price %}Экономия <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% elif avg_avito_price > min_retail_price %}Дороже на <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% else %}Цены совпадают{% endif %}</span></div>
       {% endif %}

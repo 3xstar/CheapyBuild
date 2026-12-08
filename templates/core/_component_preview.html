@@ -1,6 +1,6 @@
 {% load static %}
 <div class="component-preview">
-  {% if component.image_url %}
+  {% if component.image_url and not category_only %}
     <img src="{{ component.image_url }}" alt="{{ component.name }}" width="320" height="200" loading="lazy" decoding="async">
   {% else %}
     {% with slug=component.category.slug %}

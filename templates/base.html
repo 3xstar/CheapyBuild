@@ -73,15 +73,23 @@
         if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
         var fromBuilds = location.pathname.startsWith(buildsPath);
         var isBuildForm = currentPage === 'build_create' || currentPage === 'build_edit';
+        var isBuildDetail = currentPage === 'build_detail';
+        var opensBuildDetail = currentPage === 'build_list' && link.hasAttribute('data-build-open')
+          && !link.hasAttribute('data-build-form');
         var forward = (isCatalog && (url.pathname.startsWith(buildsPath) || link.hasAttribute('data-catalog-detail')))
           || (currentPage === 'build_list' && link.hasAttribute('data-build-form'));
         var back = ((fromBuilds || currentPage === 'component_detail') && url.pathname === catalogPath)
           || (isBuildForm && url.pathname === buildsPath);
+        var direction;
+        if (opensBuildDetail || (isBuildDetail && link.hasAttribute('data-build-form'))) direction = 'from-left';
+        else if (isBuildDetail && url.pathname === buildsPath) direction = 'from-right';
+        else if (forward) direction = 'from-right';
+        else if (back) direction = 'from-left';
         try {
-          if (forward || back) {
+          if (direction) {
             sessionStorage.setItem(slideKey, JSON.stringify({
               path: url.pathname,
-              direction: forward ? 'forward' : 'back'
+              direction: direction
             }));
           } else {
             sessionStorage.removeItem(slideKey);

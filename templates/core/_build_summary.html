@@ -1,20 +1,24 @@
-<dl class="price-grid">
-  <dt>Стоимость сборки</dt>
-  <dd><strong class="numeric"><span class="price-nowrap">{{ build.total_price|floatformat:2 }} ₽</span></strong></dd>
-  {% if build.retail_total != None %}
-    <dt>Текущая цена тех же деталей в магазинах</dt>
-    <dd class="numeric"><span class="price-nowrap">{{ build.retail_total|floatformat:2 }} ₽</span></dd>
-    <dt>{% if build.savings < 0 %}Разница с розницей (сборка дороже){% else %}Экономия относительно розницы{% endif %}</dt>
-    <dd class="numeric"><span class="price-nowrap">{{ build.savings|floatformat:2 }} ₽</span></dd>
-  {% else %}
-    <dt>Сравнение с розницей</dt><dd>Недостаточно данных для сравнения</dd>
-  {% endif %}
+<dl class="build-metrics">
+  <div class="build-metric">
+    <dt>Стоимость сборки</dt>
+    <dd><strong class="numeric">{{ build.total_price|floatformat:'2g' }}&nbsp;₽</strong></dd>
+  </div>
+  <div class="build-metric">
+    <dt>Цена в магазинах</dt>
+    <dd>{% if build.retail_total != None %}<strong class="numeric">{{ build.retail_total|floatformat:'2g' }}&nbsp;₽</strong>{% else %}Нет данных{% endif %}</dd>
+  </div>
+  <div class="build-metric{% if build.savings > 0 %} build-metric-savings risk-low{% elif build.savings < 0 %} build-metric-savings risk-medium{% endif %}">
+    <dt>{% if build.savings < 0 %}Разница с розницей{% else %}Экономия{% endif %}</dt>
+    <dd>{% if build.savings != None %}<strong class="numeric">{{ build.savings|floatformat:'2g' }}&nbsp;₽</strong>{% else %}Нет данных{% endif %}</dd>
+  </div>
 </dl>
-{% if build.warnings %}
-  <p><strong>Предупреждения о совместимости</strong></p>
-  <ul class="warning-list">
-    {% for warning in build.warnings %}<li>{{ warning }}</li>{% endfor %}
-  </ul>
-{% else %}
-  <p class="muted">По имеющимся характеристикам предупреждений нет.</p>
-{% endif %}
+<div class="build-compatibility risk-badge {% if build.warnings %}risk-medium{% else %}risk-low{% endif %}">
+  {% if build.warnings %}
+    <strong>Предупреждения о совместимости</strong>
+    <ul class="warning-list">
+      {% for warning in build.warnings %}<li>{{ warning }}</li>{% endfor %}
+    </ul>
+  {% else %}
+    <strong>Предупреждений по совместимости нет</strong>
+  {% endif %}
+</div>

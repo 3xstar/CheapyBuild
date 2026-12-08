@@ -2,7 +2,22 @@
 {% block title %}{{ build.title }}{% endblock %}
 {% block content %}
   <p><a href="{% url 'build_list' %}">← Мои сборки</a></p>
-  <section class="hero" aria-labelledby="build-title">
+  <section class="hero showcase-hero build-detail-hero" aria-labelledby="build-title">
+    <svg class="showcase-illustration" viewBox="0 0 360 220" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="12" y="16" width="336" height="188" rx="12"/>
+      <circle cx="28" cy="32" r="4"/><circle cx="332" cy="32" r="4"/>
+      <circle cx="28" cy="188" r="4"/><circle cx="332" cy="188" r="4"/>
+      <rect x="112" y="62" width="94" height="94" rx="8"/>
+      <rect x="128" y="78" width="62" height="62" rx="4"/>
+      <path d="M140 90h38v38h-38zM140 90l10 10M128 62V45h-22M146 62V34H90M164 62V42h56M182 62V51h48
+               M112 78H86L67 59H47M112 95H78L60 77H47M112 112H48M112 129H81l-18 18H46M112 146H94l-24 24H47
+               M128 156v24h-26M146 156v32h-18M164 156v26h36M182 156v14h41
+               M206 78h18l24-24h59M206 95h40M206 112h40M206 129h40M206 146h24l19 19h57"/>
+      <rect x="246" y="75" width="69" height="73" rx="4"/>
+      <path d="M256 84v55m10-55v55m10-55v55m10-55v55m10-55v55m10-55v55m-67 37h72m-72 9h54"/>
+      <circle cx="43" cy="59" r="4"/><circle cx="43" cy="77" r="4"/><circle cx="44" cy="112" r="4"/>
+      <circle cx="42" cy="147" r="4"/><circle cx="43" cy="170" r="4"/><circle cx="311" cy="54" r="4"/>
+    </svg>
     <h1 id="build-title">{{ build.title }}</h1>
     {% if build.description %}{{ build.description|linebreaks }}{% endif %}
     <div class="build-card-meta build-detail-badges">
@@ -17,7 +32,7 @@
     </div>
     <div class="actions">
       {% if build.is_saved %}
-        <a class="button primary" href="{% url 'build_edit' build.pk %}">Редактировать</a>
+        <a class="button primary" data-build-form href="{% url 'build_edit' build.pk %}">Редактировать</a>
         <a class="button danger" href="{% url 'build_delete' build.pk %}">Удалить</a>
       {% else %}
         <form method="post" action="{% url 'build_save' build.pk %}">
@@ -31,14 +46,27 @@
   <section class="card" aria-labelledby="build-summary-title">
     <h2 id="build-summary-title">Итог и совместимость</h2>
     {% include 'core/_build_summary.html' with build=build only %}
-    <p class="muted">Расчёт может включать демонстрационные цены.</p>
   </section>
   <section class="card" aria-labelledby="items-title">
     <h2 id="items-title">Комплектующие</h2>
-    <ul class="parts-list">
-      {% for item in items %}
-        <li><a href="{% url 'component_detail' item.component_id %}">{{ item.component.name }}</a> · {{ item.component.category.name }} · {{ item.get_source_display }} · <span class="numeric"><span class="price-nowrap">{{ item.price|floatformat:2 }} ₽</span></span></li>
-      {% empty %}<li>В сборке пока нет комплектующих.</li>{% endfor %}
-    </ul>
+    {% if items %}
+      <div class="build-detail-parts">
+        {% for item in items %}
+          <article class="build-detail-part">
+            {% include 'core/_component_preview.html' with component=item.component category_only=True only %}
+            <div>
+              <span class="tag">{{ item.component.category.name }}</span>
+              <h3><a href="{% url 'component_detail' item.component_id %}">{{ item.component.name }}</a></h3>
+            </div>
+            <div class="build-detail-part-price">
+              <span class="tag">{{ item.get_source_display }}</span>
+              <strong class="numeric">{{ item.price|floatformat:'2g' }}&nbsp;₽</strong>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">В сборке пока нет комплектующих.</p>
+    {% endif %}
   </section>
 {% endblock %}
