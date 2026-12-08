@@ -27,7 +27,7 @@
     <ul class="store-list">
       {% for offer in retail_prices %}
         <li>
-          {% if '.example/' in offer.url %}<span>{{ offer.store_name }}</span> <span class="tag">Демо</span>
+          {% if '.example/' in offer.url %}<span>{{ offer.store_name }}</span>
           {% else %}<a href="{{ offer.url }}">{{ offer.store_name }}</a>{% endif %}
           — <span class="numeric">{{ offer.price|floatformat:2 }} ₽</span>
         </li>
@@ -50,7 +50,7 @@
       <div class="listing-list">
         {% for listing in avito_listings %}
           <article class="listing">
-            <h3>{% if '.example/' in listing.url %}{{ listing.title }} <span class="tag">Демо</span>{% else %}<a href="{{ listing.url }}">{{ listing.title }}</a>{% endif %}</h3>
+            <h3>{% if '.example/' in listing.url %}{{ listing.title }}{% else %}<a href="{{ listing.url }}">{{ listing.title }}</a>{% endif %}</h3>
             <p><strong class="numeric">{{ listing.price|floatformat:2 }} ₽</strong>{% if listing.city %} · {{ listing.city }}{% endif %}</p>
             {% if listing.description %}<p>{{ listing.description }}</p>{% endif %}
             <p>Отзывы продавца: {% if listing.seller_reviews != None %}{{ listing.seller_reviews }}{% else %}нет данных{% endif %}.</p>
