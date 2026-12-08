@@ -5,6 +5,16 @@
   <section class="hero" aria-labelledby="build-title">
     <h1 id="build-title">{{ build.title }}</h1>
     {% if build.description %}{{ build.description|linebreaks }}{% endif %}
+    <div class="build-card-meta">
+      {% if build.purpose %}
+        <span class="tag" title="{{ build.purpose.1 }}">Назначение ПК — {{ build.purpose.0 }}</span>
+      {% endif %}
+      {% if build.missing_parts %}
+        <span class="tag risk-badge risk-medium">Комплектность ПК — Не хватает: {{ build.missing_parts|join:", " }}</span>
+      {% else %}
+        <span class="tag risk-badge risk-low">Комплектность ПК: укомплектована (8/8)</span>
+      {% endif %}
+    </div>
     <div class="actions">
       {% if build.is_saved %}
         <a class="button primary" href="{% url 'build_edit' build.pk %}">Редактировать</a>
@@ -18,17 +28,6 @@
       {% endif %}
     </div>
   </section>
-  {% if build.missing_parts %}
-    <section class="card" aria-labelledby="completeness-title">
-    <h2 id="completeness-title">Комплектность ПК</h2>
-      <p>Не хватает</p>
-      <ul class="missing-parts">
-        {% for part in build.missing_parts %}<li class="tag">{{ part }}</li>{% endfor %}
-      </ul>
-    </section>
-  {% elif build.purpose %}
-    <p><span class="tag" title="{{ build.purpose.1 }}">Назначение ПК — {{ build.purpose.0 }}</span></p>
-  {% endif %}
   <section class="card" aria-labelledby="build-summary-title">
     <h2 id="build-summary-title">Итог и совместимость</h2>
     {% include 'core/_build_summary.html' with build=build only %}

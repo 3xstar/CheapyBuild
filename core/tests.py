@@ -234,7 +234,7 @@ class ConfiguratorTests(TestCase):
         ]:
             with self.subTest(budget=budget):
                 response = self.client.post(url, {'budget': budget, 'priority': 'mixed'}, follow=True)
-                self.assertNotContains(response, 'Комплектность ПК')
+                self.assertContains(response, 'Комплектность ПК: укомплектована (8/8)')
                 self.assertContains(response, 'Сохранить в мои сборки')
                 self.assertContains(response, purpose)
                 build = response.context['build']

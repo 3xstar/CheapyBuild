@@ -2,8 +2,7 @@
 {% load static catalog_prices %}
 {% block title %}{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}{% endblock %}
 {% block content %}
-  {% if build.pk %}<p><a href="{% url 'build_detail' build.pk %}">← К сборке</a></p>
-  {% else %}<p><a href="{% url 'build_list' %}">← Мои сборки</a></p>{% endif %}
+  <p><a href="{% url 'build_list' %}">← К моим сборкам</a></p>
   <h1 class="build-heading">{% if build.pk %}Редактирование сборки{% else %}Новая сборка{% endif %}</h1>
   <form class="build-form" method="post">
     {% csrf_token %}

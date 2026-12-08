@@ -9,6 +9,7 @@
       var root = document.documentElement;
       var catalogPath = "{% url 'catalog' %}";
       var buildsPath = "{% url 'build_list' %}";
+      var currentPage = "{{ request.resolver_match.url_name|escapejs }}";
       var isCatalog = location.pathname === catalogPath;
       var scrollKey = 'pcforge_catalog_scroll';
       var slideKey = 'pcforge_page_slide';
@@ -68,8 +69,11 @@
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
         var fromBuilds = location.pathname.startsWith(buildsPath);
-        var forward = isCatalog && url.pathname.startsWith(buildsPath);
-        var back = fromBuilds && url.pathname === catalogPath;
+        var isBuildForm = currentPage === 'build_create' || currentPage === 'build_edit';
+        var forward = (isCatalog && (url.pathname.startsWith(buildsPath) || link.hasAttribute('data-catalog-detail')))
+          || (currentPage === 'build_list' && link.hasAttribute('data-build-form'));
+        var back = ((fromBuilds || currentPage === 'component_detail') && url.pathname === catalogPath)
+          || (isBuildForm && url.pathname === buildsPath);
         try {
           if (forward || back) {
             sessionStorage.setItem(slideKey, JSON.stringify({
@@ -97,8 +101,20 @@
     <div class="container header-inner">
       <a class="wordmark" href="{% url 'catalog' %}">PCForge</a>
       <nav class="navigation" aria-label="Основная навигация">
-        <a data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">📦</span>Каталог</a>
-        <a href="{% url 'build_list' %}"{% if request.resolver_match.url_name == 'build_list' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">🛠️</span>Мои сборки</a>
+        <a data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}>
+          <svg class="nav-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>Каталог
+        </a>
+        <a href="{% url 'build_list' %}"{% if request.resolver_match.url_name == 'build_list' %} aria-current="page"{% endif %}>
+          <svg class="nav-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <rect x="5" y="2.5" width="14" height="19" rx="2"/>
+            <path d="M9 7h6m-6 4h6m-3 6h.01"/>
+          </svg>Мои сборки
+        </a>
         {% if user.is_authenticated %}
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}

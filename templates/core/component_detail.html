@@ -48,7 +48,7 @@
     {% endif %}
   </section>
   <div class="detail-prices">
-    <section class="card" aria-labelledby="price-title">
+    <section class="card price-summary" aria-labelledby="price-title">
       <h2 id="price-title">Сравнение цен</h2>
       <dl class="comparison-grid">
         <div>
@@ -64,7 +64,9 @@
         </div>
       </dl>
       <p class="muted">Объявления с оценкой риска 60 и выше исключены из средней. Цены могут включать демонстрационные данные.</p>
-      <h3>Предложения официальных магазинов</h3>
+    </section>
+    <section class="card" aria-labelledby="stores-title">
+      <h2 id="stores-title">Предложения официальных магазинов</h2>
       <ul class="store-list">
         {% for offer in retail_prices %}
           <li class="store-offer">
@@ -81,7 +83,7 @@
               {% endwith %}
             </div>
           </li>
-        {% empty %}<li>Нет предложений магазинов.</li>{% endfor %}
+        {% empty %}<li class="muted">Нет предложений магазинов.</li>{% endfor %}
       </ul>
     </section>
     <section class="card" aria-labelledby="avito-title">

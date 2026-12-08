@@ -5,7 +5,7 @@
   <section class="hero" aria-labelledby="builds-title">
     <p class="eyebrow">PCForge / Конфигуратор</p>
     <h1 id="builds-title">Мои сборки</h1>
-    <a class="button primary" href="{% url 'build_create' %}">Новая сборка</a>
+    <a class="button primary" data-build-form href="{% url 'build_create' %}">Новая сборка</a>
   </section>
   <section class="card" aria-labelledby="budget-title">
     <h2 id="budget-title">Автосборка по бюджету</h2>
@@ -86,7 +86,7 @@
           {% elif build.savings != None %}
             <p><span class="tag">Цена совпадает с розничной</span></p>
           {% endif %}
-          <a class="button primary" href="{% url 'build_edit' build.pk %}">Открыть в конфигураторе</a>
+          <a class="button primary" data-build-form href="{% url 'build_edit' build.pk %}">Открыть в конфигураторе</a>
         </footer>
       </article>
     {% empty %}<p class="empty">У вас пока нет сборок.</p>{% endfor %}
