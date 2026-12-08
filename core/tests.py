@@ -149,3 +149,98 @@ class PCForgeTests(TestCase):
             (self.processor.pk, BuildItem.Source.RETAIL, Decimal('9500.00')),
             (self.processor.pk, BuildItem.Source.AVITO, Decimal('8250.01')),
         ])
+
+
+class ConfiguratorTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(username='builder')
+        cls.other = get_user_model().objects.create_user(username='another-builder')
+        specs = [
+            ('cpu', 'Ryzen 5 5600', 65, 'AM4', '', '', 10000),
+            ('cpu', 'Ryzen 7 7700', 65, 'AM5', '', '', 100),
+            ('motherboard', 'B550', 25, 'AM4', 'DDR4', 'ATX', 10000),
+            ('ram', 'Fury 16 GB', 5, '', 'DDR4', '', 4000),
+            ('ram', 'Fury 32 GB', 5, '', 'DDR5', '', 100),
+            ('gpu', 'GeForce RTX 4060', 115, '', '', '', 20000),
+            ('gpu', 'GeForce RTX 4070', 200, '', '', '', 30000),
+            ('ssd', 'SSD 1 TB', 5, '', '', '', 5000),
+            ('case', 'Small case', 0, '', '', 'mATX', 100),
+            ('case', 'ATX case', 0, '', '', 'ATX', 4000),
+            ('cooler', 'Cooler', 5, '', '', '', 2000),
+            ('psu', '350 W', 350, '', '', '', 100),
+            ('psu', '370 W', 370, '', '', '', 5000),
+            ('psu', '500 W', 500, '', '', '', 6000),
+        ]
+        cls.parts = {}
+        for slug, name, watts, socket, memory, factor, price in specs:
+            category, _ = Category.objects.get_or_create(slug=slug, defaults={'name': slug})
+            part = Component.objects.create(
+                category=category, name=name, tdp_watts=watts,
+                socket=socket, memory_type=memory, form_factor=factor,
+            )
+            cls.parts[name] = part
+            RetailPrice.objects.create(
+                component=part, store_name='Магазин', price=price, url='https://store.example/part',
+            )
+
+    def test_add_to_owned_or_new_build_and_preserve_login_target(self):
+        component = self.parts['Ryzen 5 5600']
+        url = reverse('component_detail', args=[component.pk])
+        owned = PCBuild.objects.create(owner=self.user, title='Моя сборка')
+        foreign = PCBuild.objects.create(owner=self.other, title='Чужая сборка')
+        data = {'build': owned.pk, 'source': 'retail'}
+        self.assertRedirects(self.client.post(url, data), f"{reverse('login')}?next={url}")
+        self.client.force_login(self.user)
+        page = self.client.get(url)
+        self.assertContains(page, owned.title)
+        self.assertNotContains(page, foreign.title)
+        self.assertEqual(self.client.post(url, {**data, 'build': foreign.pk}).status_code, 403)
+        self.assertFalse(foreign.items.exists())
+        for _ in range(2):
+            response = self.client.post(url, data, follow=True)
+            self.assertRedirects(response, reverse('build_detail', args=[owned.pk]))
+            self.assertContains(response, 'Комплектность ПК')
+            self.assertContains(response, 'Блок питания')
+            self.assertNotContains(response, 'Ориентировочное назначение ПК')
+        self.assertEqual(owned.items.get().price, Decimal('10000.00'))
+        self.assertEqual(PCBuild.objects.count(), 2)
+        self.client.post(url, {**data, 'build': 'new'})
+        self.assertEqual(self.user.pc_builds.exclude(pk=owned.pk).get().items.get().component, component)
+
+    def test_budget_minimum_and_performance_selection(self):
+        self.client.force_login(self.user)
+        url = reverse('build_list')
+        ssd = self.parts['SSD 1 TB']
+        for price, score in [(3000, 0), (1, 60)]:
+            AvitoListing.objects.create(
+                component=ssd, title='SSD', price=price, city='Москва',
+                url=f'https://avito.example/{score}', suspicion_score=score, is_suspicious=score >= 60,
+            )
+        response = self.client.get(url)
+        self.assertEqual(response.context['minimums'], {
+            'retail': Decimal('60000.00'), 'avito': None, 'mixed': Decimal('58000.00'),
+        })
+        self.assertContains(response, 'Минимальный бюджет для полной сборки из каталога')
+        unavailable = self.client.post(url, {'budget': '100000', 'priority': 'avito'})
+        self.assertContains(unavailable, 'нет полного совместимого комплекта')
+        below = self.client.post(url, {'budget': '57999.99', 'priority': 'mixed'})
+        self.assertContains(below, 'Бюджет ниже минимальной стоимости')
+        self.assertFalse(PCBuild.objects.exists())
+
+        for budget, gpu, psu, purpose in [
+            ('58000', 'GeForce RTX 4060', '370 W', 'Full HD гейминг'),
+            ('69000', 'GeForce RTX 4070', '500 W', '2K / Ультра гейминг и стриминг'),
+        ]:
+            with self.subTest(budget=budget):
+                response = self.client.post(url, {'budget': budget, 'priority': 'mixed'}, follow=True)
+                self.assertContains(response, 'Сборка полностью укомплектована')
+                self.assertContains(response, purpose)
+                build = response.context['build']
+                self.assertEqual(build.owner, self.user)
+                self.assertEqual(build.total_price, Decimal(budget))
+                self.assertEqual(len(list(build.items.all())), 8)
+                self.assertEqual(build.warnings, [])
+                self.assertTrue(build.items.filter(component=self.parts[gpu]).exists())
+                self.assertTrue(build.items.filter(component=self.parts[psu]).exists())
+                self.assertEqual(build.items.get(component=ssd).source, BuildItem.Source.AVITO)
