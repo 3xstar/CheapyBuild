@@ -13,7 +13,7 @@
       <p class="muted">Для магазина используется минимальная цена, для Авито — средняя без подозрительных объявлений. Итог и совместимость показаны после сохранения.</p>
       {{ formset.management_form }}
       {{ formset.non_form_errors }}
-      <div id="build-items">
+      <div id="build-items" data-total-forms-id="{{ formset.management_form.TOTAL_FORMS.id_for_label }}"{% if not build.pk and not formset.is_bound %} data-prefill-component{% endif %}>
         {% for item_form in formset %}
           <fieldset class="card build-item">
             <legend>Позиция {{ forloop.counter }}</legend>
@@ -33,19 +33,5 @@
   </form>
 {% endblock %}
 {% block scripts %}
-  <script>
-    const addItemButton = document.getElementById('add-build-item');
-    const totalItems = document.getElementById('{{ formset.management_form.TOTAL_FORMS.id_for_label|escapejs }}');
-    const itemTemplate = document.getElementById('new-item-template');
-    const itemList = document.getElementById('build-items');
-    addItemButton.hidden = false;
-    addItemButton.addEventListener('click', () => {
-      const index = Number(totalItems.value);
-      itemList.insertAdjacentHTML('beforeend', itemTemplate.innerHTML.replaceAll('__prefix__', index));
-      totalItems.value = index + 1;
-      const row = itemList.lastElementChild;
-      row.querySelector('legend').textContent = `Позиция ${index + 1}`;
-      row.querySelector('select').focus();
-    });
-  </script>
+  <script src="{% static 'core/build-form.js' %}" defer></script>
 {% endblock %}
