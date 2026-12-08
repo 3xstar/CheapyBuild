@@ -106,7 +106,9 @@
                   <strong class="numeric listing-price price-nowrap">{{ listing.price|floatformat:'2g' }} ₽</strong>
                   <div class="risk-meter-box">
                     <label class="tag risk-badge" for="risk-{{ listing.pk }}">Риск: {% if score >= 60 %}высокий{% elif score >= 30 %}средний{% else %}низкий{% endif %} · {{ score }} из 100</label>
-                    <progress id="risk-{{ listing.pk }}" class="risk-meter" max="100" value="{{ score }}" aria-describedby="reason-{{ listing.pk }}">{{ score }} из 100</progress>
+                    <div class="risk-track">
+                      <progress id="risk-{{ listing.pk }}" class="risk-meter" max="100" value="{{ score }}" aria-describedby="reason-{{ listing.pk }}">{{ score }} из 100</progress>
+                    </div>
                   </div>
                 </header>
                 <div class="listing-body">

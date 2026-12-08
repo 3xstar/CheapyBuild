@@ -5,6 +5,7 @@
   const maxForms = Number(form.querySelector('[name$="-MAX_NUM_FORMS"]').value) || Infinity;
   const pool = document.querySelector('#formset-rows');
   const prototype = document.querySelector('#new-item-template').content;
+  const addButton = document.querySelector('#slot-add-template').content.firstElementChild;
   const slots = document.querySelector('#build-slots');
   const parts = JSON.parse(document.querySelector('#configurator-parts').textContent);
   const byId = new Map(parts.map(part => [part.id, part]));
@@ -87,19 +88,23 @@
     category.append(heading, preview);
     const controls = document.createElement('div');
     controls.className = 'slot-rows';
-    section.append(category, controls);
+    const fields = document.createElement('div');
+    fields.className = 'slot-fields';
+    fields.append(controls);
+    section.append(category, fields);
     const group = { key, section, controls, multiple };
     if (multiple && key !== 'other') {
-      group.add = document.createElement('button');
-      group.add.type = 'button';
-      group.add.className = 'button slot-add';
-      group.add.textContent = '+ Добавить ещё';
+      group.add = addButton.cloneNode(true);
       group.add.setAttribute('aria-label', `Добавить ещё: ${label}`);
       group.add.addEventListener('click', () => {
-        addRow(group)?.component.focus();
+        const row = addRow(group);
         refresh();
+        if (row) {
+          row.wrapper.classList.add('slot-row-entering');
+          row.component.focus({ preventScroll: true });
+        }
       });
-      controls.after(group.add);
+      fields.append(group.add);
     }
     groups.set(key, group);
     slots.append(section);
@@ -116,7 +121,9 @@
 
   function placeRow(row, group, value) {
     row.group = group;
-    group.controls.append(row.element);
+    row.wrapper.classList.remove('slot-row-entering');
+    row.wrapper.append(row.element);
+    group.controls.append(row.wrapper);
     setOptions(row, value);
   }
 
@@ -125,7 +132,9 @@
     const source = element.querySelector('select[name$="-source"]');
     const removeField = element.querySelector('input[name$="-DELETE"]');
     const identity = element.querySelector('input[name$="-id"]');
-    const row = { element, component, source, removeField, identity };
+    const wrapper = document.createElement('div');
+    wrapper.className = 'slot-row';
+    const row = { element, wrapper, component, source, removeField, identity };
     removeField.parentElement.hidden = true;
     const sourceField = source.parentElement;
     component.parentElement.classList.add('slot-component');
@@ -146,6 +155,7 @@
       const group = row.group;
       removeField.checked = true;
       pool.append(element);
+      wrapper.remove();
       if (!identity.value) {
         spareRows.push(row);
         component.value = '';

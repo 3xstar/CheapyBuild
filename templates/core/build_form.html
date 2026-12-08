@@ -49,6 +49,9 @@
           {% endfor %}
         </div>
       </div>
+      <template id="slot-add-template">
+        <button class="button slot-add" type="button">+ Добавить ещё</button>
+      </template>
       <template id="new-item-template">
         <div class="build-item">
           {{ formset.empty_form.as_div }}

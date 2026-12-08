@@ -14,7 +14,6 @@
       var slideKey = 'pcforge_page_slide';
       if (isCatalog && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
       root.classList.add('no-transition');
-      root.classList.add('page-entering');
       try {
         if (window.localStorage.getItem('pcforge-theme') === 'dark') {
           root.setAttribute('data-theme', 'dark');
@@ -22,17 +21,15 @@
       } catch (error) {
         // Keep the default theme when storage is unavailable.
       }
-      var leaving = false;
-      function revealPage(persisted) {
-        leaving = false;
-        document.body.classList.remove('is-leaving');
-        delete root.dataset.pageSlide;
+      try {
+        var slide = JSON.parse(sessionStorage.getItem(slideKey));
+        sessionStorage.removeItem(slideKey);
+        if (slide && slide.path === location.pathname) root.dataset.pageSlide = slide.direction;
+      } catch (error) {
+        // Use the default entrance when storage is unavailable.
+      }
+      function restoreCatalog() {
         try {
-          var slide = JSON.parse(sessionStorage.getItem(slideKey));
-          sessionStorage.removeItem(slideKey);
-          if (!persisted && slide && slide.path === location.pathname) {
-            root.dataset.pageSlide = slide.direction;
-          }
           if (isCatalog && !location.hash) {
             var savedY = Number(sessionStorage.getItem(scrollKey));
             if (Number.isFinite(savedY) && savedY >= 0) window.scrollTo(0, savedY);
@@ -53,15 +50,13 @@
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
             root.classList.remove('no-transition');
-            root.classList.remove('page-entering');
           });
         });
       }
-      document.addEventListener('DOMContentLoaded', function () { revealPage(false); }, { once: true });
+      document.addEventListener('DOMContentLoaded', restoreCatalog, { once: true });
       window.addEventListener('pageshow', function (event) {
         if (!event.persisted) return;
-        root.classList.add('page-entering');
-        revealPage(true);
+        restoreCatalog();
       });
       {% block page_setup %}{% endblock %}
       document.addEventListener('click', function (event) {
@@ -72,31 +67,21 @@
         var url = new URL(link.href);
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
-        event.preventDefault();
-        if (leaving) return;
-        leaving = true;
         var fromBuilds = location.pathname.startsWith(buildsPath);
         var forward = isCatalog && url.pathname.startsWith(buildsPath);
         var back = fromBuilds && url.pathname === catalogPath;
-        if (forward || back) root.dataset.pageSlide = forward ? 'forward' : 'back';
-        else delete root.dataset.pageSlide;
-        document.body.classList.add('is-leaving');
-        var duration = forward || back ? 90 : 80;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0;
-        setTimeout(function () {
-          try {
-            if (forward || back) {
-              sessionStorage.setItem(slideKey, JSON.stringify({
-                path: url.pathname,
-                direction: root.dataset.pageSlide
-              }));
-            }
-            else sessionStorage.removeItem(slideKey);
-          } catch (error) {
-            // Navigation still works when storage is unavailable.
+        try {
+          if (forward || back) {
+            sessionStorage.setItem(slideKey, JSON.stringify({
+              path: url.pathname,
+              direction: forward ? 'forward' : 'back'
+            }));
+          } else {
+            sessionStorage.removeItem(slideKey);
           }
-          location.assign(url.href);
-        }, duration);
+        } catch (error) {
+          // Navigation still works when storage is unavailable.
+        }
       });
     }());
   </script>
@@ -112,8 +97,8 @@
     <div class="container header-inner">
       <a class="wordmark" href="{% url 'catalog' %}">PCForge</a>
       <nav class="navigation" aria-label="Основная навигация">
-        <a data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}>Каталог</a>
-        <a href="{% url 'build_list' %}"{% if request.resolver_match.url_name == 'build_list' %} aria-current="page"{% endif %}>Сборки / Конфигуратор</a>
+        <a data-catalog-return href="{% url 'catalog' %}"{% if request.resolver_match.url_name == 'catalog' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">📦</span>Каталог</a>
+        <a href="{% url 'build_list' %}"{% if request.resolver_match.url_name == 'build_list' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">🛠️</span>Мои сборки</a>
         {% if user.is_authenticated %}
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
