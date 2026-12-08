@@ -27,8 +27,8 @@
   const total = document.querySelector('#build-total');
   const status = document.querySelector('#build-compatibility');
   const power = document.querySelector('#build-power');
-  const completeness = document.querySelector('#build-completeness');
-  const missing = document.querySelector('#build-missing');
+  const missingList = document.querySelector('#build-missing ul');
+  const ready = document.querySelector('#build-missing p');
   const layers = Array.from(stand.querySelectorAll('[data-layer]'));
   const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' });
 
@@ -76,15 +76,18 @@
     heading.className = 'slot-heading';
     heading.id = `slot-heading-${key}`;
     section.setAttribute('aria-labelledby', heading.id);
-    const icon = document.createElement('img');
-    icon.src = `${slots.dataset.categoryIcons}${key === 'other' ? 'default' : key}.svg`;
-    icon.alt = '';
-    icon.width = 24;
-    icon.height = 24;
-    heading.append(icon, label);
+    heading.textContent = label;
+    const preview = document.createElement('img');
+    preview.className = 'slot-preview';
+    preview.src = `${slots.dataset.categoryIcons}${key === 'other' ? 'default' : key}.svg`;
+    preview.alt = '';
+    preview.width = 140;
+    preview.height = 88;
+    const category = document.createElement('div');
+    category.append(heading, preview);
     const controls = document.createElement('div');
     controls.className = 'slot-rows';
-    section.append(heading, controls);
+    section.append(category, controls);
     const group = { key, section, controls, multiple };
     if (multiple && key !== 'other') {
       group.add = document.createElement('button');
@@ -167,9 +170,9 @@
       }
       if (part && !source.value) source.value = part.retail === null && part.avito !== null ? 'avito' : 'retail';
       if (!part) source.value = '';
-      refresh();
+      refresh(part ? row : undefined);
     });
-    source.addEventListener('change', refresh);
+    source.addEventListener('change', () => refresh());
     rows.push(row);
     return row;
   }
@@ -200,7 +203,7 @@
     group.section.hidden = group.key === 'other' && !group.controls.children.length;
   }
 
-  function refresh() {
+  function refresh(installedRow) {
     const active = rows.filter(row => row.group && !row.removeField.checked);
     const selected = active.map(row => ({ row, part: byId.get(row.component.value) })).filter(entry => entry.part);
     const knownWatts = selected.filter(({ part }) => part.category !== 'psu' && part.watts !== null);
@@ -258,14 +261,25 @@
     const counts = new Map();
     for (const { part } of selected) counts.set(part.category, (counts.get(part.category) || 0) + 1);
     const absent = categories.filter(([key]) => !counts.has(key)).map(([, label]) => label);
-    const completenessText = absent.length
-      ? `Не хватает: ${absent.join(', ')}`
-      : 'Сборка полностью укомплектована';
-    if (missing.textContent !== completenessText) missing.textContent = completenessText;
-    completeness.hidden = false;
+    if (missingList.textContent !== absent.join('')) {
+      missingList.replaceChildren(...absent.map(label => {
+        const entry = document.createElement('li');
+        entry.textContent = label;
+        return entry;
+      }));
+    }
+    missingList.hidden = !absent.length;
+    ready.hidden = Boolean(absent.length);
+    const installedPart = byId.get(installedRow?.component.value);
     for (const layer of layers) {
       const count = counts.get(layer.dataset.layer) || 0;
       layer.classList.toggle('installed', count > 0);
+      if (layer.dataset.layer === installedPart?.category) {
+        layer.animate(
+          [{ strokeWidth: 1.5 }, { strokeWidth: 3, offset: 0.35 }, { strokeWidth: 1.5 }],
+          { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      }
       layer.querySelectorAll('.extra-part').forEach((piece, index) => {
         piece.classList.toggle('installed-extra', index + 1 < count);
       });
@@ -283,6 +297,7 @@
       if (price == null) unpriced++;
       else priceSum += price;
       const line = document.createElement('li');
+      if (row === installedRow) line.classList.add('part-installing');
       const link = document.createElement('a');
       link.href = `#${row.component.id}`;
       link.textContent = part.name;
@@ -329,6 +344,7 @@
   pool.hidden = true;
   slots.hidden = false;
   stand.hidden = false;
+  refresh();
 
   if (items.hasAttribute('data-prefill-component')) {
     const part = byId.get(new URLSearchParams(location.search).get('component'));
@@ -353,5 +369,4 @@
   window.addEventListener('pageshow', event => {
     if (event.persisted) refresh();
   });
-  refresh();
 })();

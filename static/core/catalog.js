@@ -39,7 +39,6 @@ function initializeCatalog(filters) {
   const reset = document.querySelector('#catalog-reset');
   const grid = document.querySelector('#catalog-grid');
   const empty = document.querySelector('#catalog-empty');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const cards = Array.from(grid.querySelectorAll('.component-card'), card => ({
     card,
     title: card.dataset.title.toLowerCase(),
@@ -57,13 +56,6 @@ function initializeCatalog(filters) {
     const { card } = entry;
     card.inert = !visible;
 
-    if (reducedMotion.matches) {
-      entry.animation?.cancel();
-      entry.animation = null;
-      card.hidden = !visible;
-      return;
-    }
-
     if (entry.animation) {
       entry.animation.reverse();
       return entry.animation.finished;
@@ -72,7 +64,7 @@ function initializeCatalog(filters) {
     card.hidden = false;
     const animation = card.animate(
       visible ? [hiddenFrame, visibleFrame] : [visibleFrame, hiddenFrame],
-      { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
     );
     entry.animation = animation;
     animation.onfinish = () => {

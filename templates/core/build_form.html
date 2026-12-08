@@ -8,6 +8,29 @@
   <form class="build-form" method="post">
     {% csrf_token %}
     <div class="card">{{ form.as_div }}</div>
+    <section class="card workbench" id="workbench" aria-labelledby="workbench-title" hidden>
+      <div class="workbench-layout">
+        <section class="workbench-selected" aria-labelledby="workbench-title">
+          <h2 id="workbench-title">Стенд и выбранные комплектующие</h2>
+          <div class="workbench-diagram">
+            {% include 'core/_build_stand.html' %}
+          </div>
+          <ul class="workbench-parts" id="workbench-parts" hidden></ul>
+          <p class="muted" id="workbench-empty">Выберите комплектующие, чтобы установить их на стенд.</p>
+        </section>
+        <section class="workbench-missing" aria-labelledby="build-completeness-title">
+          <h2 id="build-completeness-title">Не хватает для полной сборки</h2>
+          <div id="build-missing" aria-live="polite">
+            <ul></ul>
+            <p hidden>Все 8 компонентов выбраны — сборка готова</p>
+          </div>
+        </section>
+      </div>
+      <div class="workbench-summary" aria-live="polite" aria-atomic="true">
+        <div><span class="muted">Итоговая стоимость</span><strong class="numeric" id="build-total"></strong></div>
+        <div><strong id="build-compatibility"></strong><p class="muted" id="build-power"></p></div>
+      </div>
+    </section>
     <section aria-labelledby="parts-title">
       <h2 id="parts-title">Комплектующие</h2>
       <p class="muted">Для магазина используется минимальная цена, для Авито — средняя без подозрительных объявлений.</p>
@@ -30,24 +53,6 @@
       </template>
       {% configurator_parts as parts %}
       {{ parts|json_script:"configurator-parts" }}
-    </section>
-    <section class="card" id="build-completeness" aria-labelledby="build-completeness-title" hidden>
-      <h2 id="build-completeness-title">Комплектность ПК</h2>
-      <p id="build-missing" aria-live="polite"></p>
-    </section>
-    <section class="card workbench" id="workbench" aria-labelledby="workbench-title" hidden>
-      <h2 id="workbench-title">Стенд сборки</h2>
-      <div class="workbench-layout">
-        <div class="workbench-diagram">
-          {% include 'core/_build_stand.html' %}
-        </div>
-        <ul class="workbench-parts" id="workbench-parts"></ul>
-        <p class="muted" id="workbench-empty">Выберите комплектующие, чтобы установить их на стенд.</p>
-      </div>
-      <div class="workbench-summary" aria-live="polite" aria-atomic="true">
-        <div><span class="muted">Итоговая стоимость</span><strong class="numeric" id="build-total"></strong></div>
-        <div><strong id="build-compatibility"></strong><p class="muted" id="build-power"></p></div>
-      </div>
     </section>
     <button class="button primary" type="submit">Сохранить сборку</button>
   </form>

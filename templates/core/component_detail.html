@@ -20,41 +20,6 @@
         {% if component.form_factor %}<div><dt>Форм-фактор</dt><dd>{{ component.form_factor }}</dd></div>{% endif %}
       </dl>
   </section>
-  <section class="card" aria-labelledby="price-title">
-    <h2 id="price-title">Сравнение цен</h2>
-    <dl class="comparison-grid">
-      <div>
-        <dt>Минимум в магазинах</dt>
-        <dd>{% if min_retail_price != None %}<strong class="numeric"><span class="price-nowrap">{{ min_retail_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет данных{% endif %}</dd>
-      </div>
-      <div>
-        <dt>Очищенная средняя Авито</dt>
-        <dd>{% if avg_avito_price != None %}<strong class="numeric"><span class="price-nowrap">{{ avg_avito_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет подходящих объявлений{% endif %}</dd>
-        {% if avito_difference != None %}
-          <dd class="tag">{% if avg_avito_price < min_retail_price %}Экономия <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% elif avg_avito_price > min_retail_price %}Дороже на <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% else %}Цены совпадают{% endif %}</dd>
-        {% endif %}
-      </div>
-    </dl>
-    <p class="muted">Объявления с оценкой риска 60 и выше исключены из средней. Цены могут включать демонстрационные данные.</p>
-    <ul class="store-list">
-      {% for offer in retail_prices %}
-        <li class="store-offer">
-          <div class="offer-badges">
-            <strong>{{ offer.store_name }}</strong>
-            {% if offer.price == min_retail_price %}<span class="tag risk-badge risk-low">Минимум</span>{% endif %}
-          </div>
-          <div class="offer-actions">
-            <strong class="numeric price-nowrap">{{ offer.price|floatformat:'2g' }} ₽</strong>
-            {% with store=offer.store_name|lower %}
-              <a class="button external-offer-link"
-                 href="{% if offer.url and '.example/' not in offer.url %}{{ offer.url }}{% elif 'dns' in store or 'днс' in store %}https://www.dns-shop.ru/search/?q={{ component.name|urlencode:'' }}{% elif 'ситилинк' in store or 'citilink' in store %}https://www.citilink.ru/search/?text={{ component.name|urlencode:'' }}{% else %}https://www.dns-shop.ru/search/?q={{ component.name|urlencode:'' }}{% endif %}"
-                 target="_blank" rel="noopener noreferrer">{% if offer.url and '.example/' not in offer.url or 'dns' in store or 'днс' in store or 'ситилинк' in store or 'citilink' in store %}Перейти в магазин ↗{% else %}Найти в DNS ↗{% endif %}</a>
-            {% endwith %}
-          </div>
-        </li>
-      {% empty %}<li>Нет предложений магазинов.</li>{% endfor %}
-    </ul>
-  </section>
   <section class="card" aria-labelledby="add-part-title">
     <h2 id="add-part-title">Добавить в сборку</h2>
     {% if not user.is_authenticated %}
@@ -82,51 +47,89 @@
       <p class="muted">Для детали пока нет цены.</p>
     {% endif %}
   </section>
-  <section class="card" aria-labelledby="avito-title">
-    <h2 id="avito-title">Объявления Авито</h2>
-    <div class="actions">
-      <form action="{% url 'component_refresh' component.pk %}" method="post">
-        {% csrf_token %}
-        <button class="button primary" type="submit">Обновить цены</button>
-      </form>
-    </div>
-    <details class="listing-details">
-      <summary>Все объявления ({{ avito_listings|length }})</summary>
-      <p class="muted">Низкий риск: 0–29 (зелёный); средний: 30–59 (жёлтый); высокий: 60–100 (красный).</p>
-      <p class="muted">Баллы отражают признаки риска, а не вероятность обмана. Низкий балл не гарантирует надёжность продавца.</p>
-      <div class="listing-list">
-        {% for listing in avito_listings %}
-          {% with score=listing.suspicion_score reasons=listing.suspicion_reason|split_reasons %}
-            <article class="listing {% if score >= 60 %}risk-high{% elif score >= 30 %}risk-medium{% else %}risk-low{% endif %}">
-              <header class="listing-header">
-                <h3>{{ listing.title }}</h3>
-                {% if listing.city %}<p class="muted">{{ listing.city }}</p>{% endif %}
-                <strong class="numeric listing-price price-nowrap">{{ listing.price|floatformat:'2g' }} ₽</strong>
-                <div class="risk-meter-box">
-                  <label class="tag risk-badge" for="risk-{{ listing.pk }}">Риск: {% if score >= 60 %}высокий{% elif score >= 30 %}средний{% else %}низкий{% endif %} · {{ score }} из 100</label>
-                  <progress id="risk-{{ listing.pk }}" class="risk-meter" max="100" value="{{ score }}" aria-describedby="reason-{{ listing.pk }}">{{ score }} из 100</progress>
-                </div>
-              </header>
-              <div class="listing-body">
-                {% if listing.description %}<p>{{ listing.description }}</p>{% endif %}
-                <p class="muted">Отзывы продавца: {% if listing.seller_reviews != None %}{{ listing.seller_reviews }}{% else %}нет данных{% endif %}.</p>
-                {% if reasons %}
-                  <ul class="risk-reasons-list" id="reason-{{ listing.pk }}">
-                    {% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}
-                  </ul>
-                {% else %}
-                  <p class="risk-clear" id="reason-{{ listing.pk }}">Признаков риска не обнаружено</p>
-                {% endif %}
-              </div>
-              <a class="button external-offer-link"
-                 href="{% if listing.url and '.example/' not in listing.url %}{{ listing.url }}{% else %}https://www.avito.ru/rossiya?q={{ listing.title|urlencode:'' }}{% endif %}"
-                 target="_blank" rel="noopener noreferrer">Открыть на Авито ↗</a>
-            </article>
-          {% endwith %}
-        {% empty %}<p class="empty">Сохранённых объявлений пока нет.</p>{% endfor %}
+  <div class="detail-prices">
+    <section class="card" aria-labelledby="price-title">
+      <h2 id="price-title">Сравнение цен</h2>
+      <dl class="comparison-grid">
+        <div>
+          <dt>Минимум в магазинах</dt>
+          <dd>{% if min_retail_price != None %}<strong class="numeric"><span class="price-nowrap">{{ min_retail_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет данных{% endif %}</dd>
+        </div>
+        <div>
+          <dt>Очищенная средняя Авито</dt>
+          <dd>{% if avg_avito_price != None %}<strong class="numeric"><span class="price-nowrap">{{ avg_avito_price|floatformat:'2g' }} ₽</span></strong>{% else %}Нет подходящих объявлений{% endif %}</dd>
+          {% if avito_difference != None %}
+            <dd class="tag">{% if avg_avito_price < min_retail_price %}Экономия <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% elif avg_avito_price > min_retail_price %}Дороже на <span class="price-nowrap">{{ avito_difference|floatformat:'2g' }} ₽</span>{% else %}Цены совпадают{% endif %}</dd>
+          {% endif %}
+        </div>
+      </dl>
+      <p class="muted">Объявления с оценкой риска 60 и выше исключены из средней. Цены могут включать демонстрационные данные.</p>
+      <h3>Предложения официальных магазинов</h3>
+      <ul class="store-list">
+        {% for offer in retail_prices %}
+          <li class="store-offer">
+            <div class="offer-badges">
+              <strong>{{ offer.store_name }}</strong>
+              {% if offer.price == min_retail_price %}<span class="tag risk-badge risk-low">Минимум</span>{% endif %}
+            </div>
+            <div class="offer-actions">
+              <strong class="numeric price-nowrap">{{ offer.price|floatformat:'2g' }} ₽</strong>
+              {% with store=offer.store_name|lower %}
+                <a class="button external-offer-link"
+                   href="{% if offer.url and '.example/' not in offer.url %}{{ offer.url }}{% elif 'dns' in store or 'днс' in store %}https://www.dns-shop.ru/search/?q={{ component.name|urlencode:'' }}{% elif 'ситилинк' in store or 'citilink' in store %}https://www.citilink.ru/search/?text={{ component.name|urlencode:'' }}{% else %}https://www.dns-shop.ru/search/?q={{ component.name|urlencode:'' }}{% endif %}"
+                   target="_blank" rel="noopener noreferrer">{% if offer.url and '.example/' not in offer.url or 'dns' in store or 'днс' in store or 'ситилинк' in store or 'citilink' in store %}Перейти в магазин ↗{% else %}Найти в DNS ↗{% endif %}</a>
+              {% endwith %}
+            </div>
+          </li>
+        {% empty %}<li>Нет предложений магазинов.</li>{% endfor %}
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="avito-title">
+      <h2 id="avito-title">Объявления Авито</h2>
+      <div class="actions">
+        <form action="{% url 'component_refresh' component.pk %}" method="post">
+          {% csrf_token %}
+          <button class="button primary" type="submit">Обновить цены</button>
+        </form>
       </div>
-    </details>
-  </section>
+      <details class="listing-details">
+        <summary>Все объявления ({{ avito_listings|length }})</summary>
+        <p class="muted">Низкий риск: 0–29 (зелёный); средний: 30–59 (жёлтый); высокий: 60–100 (красный).</p>
+        <p class="muted">Баллы отражают признаки риска, а не вероятность обмана. Низкий балл не гарантирует надёжность продавца.</p>
+        <div class="listing-list">
+          {% for listing in avito_listings %}
+            {% with score=listing.suspicion_score reasons=listing.suspicion_reason|split_reasons %}
+              <article class="listing {% if score >= 60 %}risk-high{% elif score >= 30 %}risk-medium{% else %}risk-low{% endif %}">
+                <header class="listing-header">
+                  <h3>{{ listing.title }}</h3>
+                  {% if listing.city %}<p class="muted">{{ listing.city }}</p>{% endif %}
+                  <strong class="numeric listing-price price-nowrap">{{ listing.price|floatformat:'2g' }} ₽</strong>
+                  <div class="risk-meter-box">
+                    <label class="tag risk-badge" for="risk-{{ listing.pk }}">Риск: {% if score >= 60 %}высокий{% elif score >= 30 %}средний{% else %}низкий{% endif %} · {{ score }} из 100</label>
+                    <progress id="risk-{{ listing.pk }}" class="risk-meter" max="100" value="{{ score }}" aria-describedby="reason-{{ listing.pk }}">{{ score }} из 100</progress>
+                  </div>
+                </header>
+                <div class="listing-body">
+                  {% if listing.description %}<p>{{ listing.description }}</p>{% endif %}
+                  <p class="muted">Отзывы продавца: {% if listing.seller_reviews != None %}{{ listing.seller_reviews }}{% else %}нет данных{% endif %}.</p>
+                  {% if reasons %}
+                    <ul class="risk-reasons-list" id="reason-{{ listing.pk }}">
+                      {% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}
+                    </ul>
+                  {% else %}
+                    <p class="risk-clear" id="reason-{{ listing.pk }}">Признаков риска не обнаружено</p>
+                  {% endif %}
+                </div>
+                <a class="button external-offer-link"
+                   href="{% if listing.url and '.example/' not in listing.url %}{{ listing.url }}{% else %}https://www.avito.ru/rossiya?q={{ listing.title|urlencode:'' }}{% endif %}"
+                   target="_blank" rel="noopener noreferrer">Открыть на Авито ↗</a>
+              </article>
+            {% endwith %}
+          {% empty %}<p class="empty">Сохранённых объявлений пока нет.</p>{% endfor %}
+        </div>
+      </details>
+    </section>
+  </div>
 {% endblock %}
 {% block scripts %}
   <script src="{% static 'core/catalog.js' %}" defer></script>

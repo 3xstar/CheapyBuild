@@ -30,7 +30,7 @@
         {% include 'core/_component_preview.html' with component=component only %}
         <p class="tag">{{ component.category.name }}</p>
         <h2><a data-catalog-detail href="{% url 'component_detail' component.pk %}">{{ component.name }}</a></h2>
-        <p class="muted">{{ component.brand }}</p>
+        <p class="muted component-brand">{{ component.brand }}</p>
         {% if component.socket or component.memory_type or component.form_factor or component.tdp_watts is not None %}
           <ul class="component-spec-tags" aria-label="Характеристики">
             {% if component.socket %}<li class="tag">Сокет {{ component.socket }}</li>{% endif %}
